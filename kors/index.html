@@ -450,6 +450,7 @@ ${dayCtx(sel)}
 نوع الوجبة واحد من: فطار، سناك، غدا، عشا، مشروب.
 قيّم كل وجبة: v = "ok" لو مناسبة لالتهاب المعدة، "mid" لو مقبولة بحذر (شاي/قهوة بعد الأكل، صلصة، أكل بيعمل غازات، حلويات)، "bad" لو خارج القاعدة (شطة/حار، مقليات، لانشون ومصنعات، فول وطعمية، مياه غازية، مخللات، شوكولاتة، نعناع، موالح، قهوة أو شاي على معدة فاضية، أكل تقيل زي الكشري والبيتزا والشاورما). why = سبب قصير جدًا بالعامية المصرية.
 أي أعراض أو كلام تاني حطه في note.
+مهم: كل حاجة اتكلم عنها تطلع item لوحدها ومتسيبش حاجة: «شربت كوباية شاي وكوباية ينسون وكلت بسكوت» = تلات items (مشروب شاي، مشروب ينسون، سناك بسكوت). المشروبات kind = "food" وtype = "مشروب". الميعاد اللي اتقال ينطبق على كل الحاجات اللي معاه في نفس الجملة، و«الساعة ١ الضهر» = 13:00 بالظبط. t لازم تكون HH:MM بأرقام إنجليزي.
 رجّع JSON بس بالشكل ده: {"transcript":"…","items":[{"kind":"med","keys":["c","gm"],"t":"09:30"},{"kind":"food","type":"فطار","what":"بيض وجبنة وعيش","t":"10:00","v":"ok","why":"أكل خفيف مناسب"},{"kind":"note","text":"..."}]}
 ${audio?'اسمع التسجيل الصوتي المرفق (بالعامية المصرية) لآخره بتركيز حتى لو الصوت واطي، ومتألفش كلام مش موجود. اكتب كلامه زي ما اتقال بالعامية في "transcript"، وبعدين طلّع الأحداث منه.':'كلامه: """'+txt+'"""'}`;
  return prompt+'\n'+prompt2}
@@ -464,7 +465,8 @@ async function parseSaid(){const txt=$('said').value.trim();if(!txt)return;if(tx
  let res=null;try{res=await Promise.race([sampleFn.json(PROMPT(txt),{modelTier:'default'}),new Promise(r=>setTimeout(()=>r(null),15000))])}catch(e){if(e&&e.code==='not_granted')sampleFn=null}
  if(my!==parseSeq)return;
  takeAI(res,quick,txt)}
-function takeAI(res,quick,txt){
+function normAI(o){if(!o)return o;if(Array.isArray(o))o={items:o};const fixT=t=>{t=ARD(t==null?'':t).trim();let m=t.match(/(\d{1,2})\s*[:.]\s*(\d{1,2})/);if(m)return m[1].padStart(2,'0')+':'+m[2].padStart(2,'0');m=t.match(/^(\d{1,2})$/);return m?m[1].padStart(2,'0')+':00':''};const out=[];(o.items||[]).forEach(it=>{if(!it||typeof it!=='object')return;const k0=String(it.kind||'').toLowerCase();let k=k0;if(k!=='med'&&k!=='food'&&k!=='note'){k=Array.isArray(it.keys)?'med':(it.text&&!it.what&&!it.item)?'note':'food';if(!it.type&&/drink|مشروب/.test(k0))it.type='مشروب'}it.kind=k;if(k==='food'){it.what=it.what||it.item||it.name||it.food||'';if(Array.isArray(it.what))it.what=it.what.join('، ');if(!it.what)return}if(k!=='note')it.t=fixT(it.t||it.time)||nowT();if(k==='food'&&!VL[it.v]){const e=evalFood(it.what);it.v=e.v;it.why=it.why||e.why}out.push(it)});o.items=out;return o}
+function takeAI(res,quick,txt){res=normAI(res);
 const items=(res&&res.items||[]).filter(it=>it&&(it.kind==='note'?it.text:/^\d\d:\d\d$/.test(it.t||'')));
  items.forEach(it=>{if(it.kind==='med')it.keys=(it.keys||[]).filter(k=>MED[k]&&k!=='a0')});
  const got=items.filter(it=>it.kind!=='med'||it.keys.length);
