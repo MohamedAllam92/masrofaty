@@ -1,7 +1,7 @@
 /* جسر تطبيق «كورس المعدة»: بيدي كود الصفحة نفس الأدوات اللي بياخدها من Claude
    (قاعدة البيانات، فهم الكلام، تحديث الشيت) بس عن طريق شيت «متابعة كورس المعدة» وGemini */
 (function () {
-  const DEF_URL = ""; /* لينك الربط (Web app URL) بيتحط أول مرة في شاشة الرقم السري */
+  const DEF_URL = "https://script.google.com/macros/s/AKfycbwot9t5dkrazXAQ0IRJhPqOYDqQN9_6bgkRUtqehInWEQNOZgjJXT2w1CsKHNguxoPEMA/exec"; /* لينك الربط (Web app URL) بيتحط أول مرة في شاشة الرقم السري */
   let cfg = {};
   try { cfg = JSON.parse(localStorage.getItem("cfg") || "{}") || {}; } catch (e) {}
   if (!cfg.url) cfg.url = DEF_URL;
