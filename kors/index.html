@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="كورس المعدة">
+<meta name="theme-color" content="#15233b">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>كورس المعدة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: هادي، طبي ودود، واضح زي ورقة تعليمات الصيدلي
+   IDEA: علبة الدوا الأسبوعية بخاناتها (صبح / قبل العشا / قبل النوم)
+   PICTURE: العلبة نفسها، خانات كبيرة فيها حبوب بتدوس عليها
+   COLOUR and TYPE: كحلي غامق + رملي فاتح + مرجاني للحبوب؛ Cairo
+   LAYOUT: عمود واحد للموبايل: العلبة فوق، بعدها الأكل والأعراض، الـ٣٠ يوم، الدليل */
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f2ec,#0f1622);--card:light-dark(#ffffff,#18212f);--ink:light-dark(#15233b,#e9edf3);
+--mut:light-dark(#5d6677,#9aa5b6);--line:light-dark(#e2ddd3,#2a3546);--navy:light-dark(#15233b,#cfd9ea);
+--acc:#e8553d;--acc2:light-dark(#fde6e1,#3a211d);--ok:light-dark(#1f7a55,#5fd3a0);--okbg:light-dark(#e2f3ea,#173328);
+--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fbe4e2,#3a1d1b);--sand:light-dark(#ece6da,#202b3b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Cairo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:16px max(4vw,14px) 60px}
+h1{font-size:clamp(26px,6vw,36px);line-height:1.1;margin:0;font-weight:800}
+h2{font-size:21px;margin:0 0 10px;font-weight:800}
+.sub{color:var(--mut);font-size:14px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.daynav{display:flex;align-items:center;gap:8px}
+.daynav button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 20px Cairo}
+.daynav button:disabled{opacity:.35}
+.dlabel{text-align:center;min-width:150px}
+.dlabel b{display:block;font-size:18px}
+.track{display:grid;grid-template-columns:repeat(30,1fr);gap:3px;margin:6px 0 18px}
+.track i{height:8px;border-radius:3px;background:var(--sand)}
+.track i.d{background:var(--navy)}.track i.p{background:var(--acc)}.track i.now{outline:2px solid var(--acc);outline-offset:1px}
+/* the organizer box */
+.box{background:var(--navy);border-radius:22px;padding:12px;display:grid;gap:10px;box-shadow:0 10px 30px -12px rgba(21,35,59,.5)}
+.slot{background:var(--card);border-radius:16px;padding:12px 14px;display:grid;gap:10px;position:relative}
+.slot.next{box-shadow:inset 0 0 0 3px var(--acc)}
+.slot.done{background:light-dark(#f1faf5,#14271f)}
+.st{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.st b{font-size:19px}
+.time{font-weight:800;font-size:22px;white-space:nowrap;color:var(--acc)}
+.tag{font-size:13px;color:var(--mut)}
+.nexttag{position:absolute;top:-11px;left:14px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;padding:1px 10px;border-radius:20px}
+.pills{display:flex;gap:10px;flex-wrap:wrap}
+.pill{flex:1 1 200px;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 12px;border-radius:14px;border:2px dashed var(--line);background:transparent;color:var(--ink);font:600 16px Cairo;text-align:right;cursor:pointer}
+.pill .cap{width:42px;height:22px;border-radius:11px;flex:none;background:linear-gradient(90deg,var(--sand) 50%,var(--sand) 50%);border:2px solid var(--mut);position:relative}
+.pill small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.pill.on{border:2px solid var(--ok);background:var(--okbg)}
+.pill.on .cap{background:linear-gradient(90deg,var(--acc) 50%,#fff 50%);border-color:var(--acc)}
+.pill.on .cap::after{content:"✓";position:absolute;inset:-3px 0 0;text-align:center;font-size:13px;color:var(--ok);font-weight:800;right:-30px}
+.pill:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hint{font-size:13px;background:var(--acc2);border-radius:10px;padding:6px 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:6px 14px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Cairo;cursor:pointer}
+.chip.on{background:var(--navy);color:var(--bg);border-color:var(--navy)}
+.chip.good.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.chip.badc.on{background:var(--bad);border-color:var(--bad);color:#fff}
+textarea{width:100%;min-height:76px;font:16px Cairo;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;margin-top:10px}
+.saved{font-size:13px;color:var(--ok);min-height:20px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stat{background:var(--bg);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:clamp(20px,5vw,28px);line-height:1.2}
+.stat span{font-size:13px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}
+.cell{border-radius:12px;padding:6px 2px;text-align:center;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px Cairo;cursor:pointer;min-height:58px}
+.cell b{display:block;font-size:16px}
+.cell.c4{background:var(--okbg);border-color:var(--ok)}
+.cell.cp{background:var(--acc2);border-color:var(--acc)}
+.cell.c0{background:var(--badbg);border-color:var(--bad)}
+.cell.sel{outline:3px solid var(--navy);outline-offset:1px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle;margin-left:4px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.tabs button{flex:none}
+.pane{display:none;margin-top:12px}.pane.on{display:block}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:700}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.two>div{border-radius:14px;padding:12px}
+.no{background:var(--badbg)}.yes{background:var(--okbg)}
+ul{margin:6px 0 0;padding-right:20px}li{margin:3px 0}
+.sched li{list-style:none;display:flex;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.sched{padding:0}.sched .t{font-weight:800;min-width:78px;white-space:nowrap;color:var(--acc)}
+.warn{border:2px solid var(--bad);background:var(--badbg);border-radius:14px;padding:12px}
+.btn{min-height:44px;padding:8px 18px;border-radius:12px;border:0;background:var(--navy);color:var(--bg);font:700 15px Cairo;cursor:pointer}
+.note{font-size:13px;color:var(--mut);margin-top:8px}
+.status{font-size:13px;color:var(--mut);text-align:center;margin-top:6px}
+
+.mlog{display:grid;gap:8px;margin-top:12px}
+.meal{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.meal .mt{font-weight:800;color:var(--acc);white-space:nowrap}
+.meal .why{font-size:13px;color:var(--mut)}
+.badge{font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;display:inline-block}
+.b-ok{background:var(--okbg);color:var(--ok)}.b-bad{background:var(--badbg);color:var(--bad)}.b-mid{background:var(--acc2);color:var(--acc)}.b-unk{background:var(--sand);color:var(--mut)}
+.del{border:0;background:transparent;color:var(--mut);font:700 18px Cairo;min-width:36px;min-height:36px;cursor:pointer}
+.edit{display:grid;gap:8px;margin-top:8px}.edit select{font:16px Cairo;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px}
+.acts{display:flex;gap:2px}
+.gap{font-size:13px;color:var(--bad);padding:2px 10px}
+.inrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:10px}
+input[type=time],input[type=text]{font:16px Cairo;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px}
+.talk{background:var(--card);border:2px solid var(--navy);border-radius:18px;padding:14px;margin:0 0 14px}
+.talk textarea{margin-top:6px;min-height:64px}
+.mic{background:var(--acc);color:#fff}
+.mic.on{background:var(--bad);animation:pulse 1.2s infinite}@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(232,85,61,.2)}}
+.prev{margin-top:10px;display:grid;gap:6px}.prev div{padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.link{font-size:13px;font-weight:700}
+.verdict{border-radius:14px;padding:10px 12px;margin-top:10px;font-weight:700}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(5,minmax(0,1fr))}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mut);font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.pill{transition:background .2s,border-color .2s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1>كورس المعدة والقولون</h1>
+      <div class="sub" id="range"></div>
+    </div>
+    <div class="daynav">
+      <button id="nextD" aria-label="اليوم اللي بعده">›</button>
+      <div class="dlabel"><b id="dTitle"></b><span class="sub" id="dDate"></span></div>
+      <button id="prevD" aria-label="اليوم اللي قبله">‹</button>
+    </div>
+  </div>
+  <div class="track" id="track" aria-hidden="true"></div>
+
+  <div class="talk" id="talk">
+    <h2>قول عملت إيه</h2>
+    <div class="sub">دوس «🎤 اتكلم» واتكلم عادي بالعامية، ودوس «وقّف» لما تخلص. مثال: «خدت الكونترولوك والجاست ريج تسعة ونص، وفطرت بيض وجبنة وعيش الساعة عشرة». أول ما تخلص كلام الصفحة بتفهمه لوحدها وتفصّل الدوا والأكل بمواعيدهم.</div>
+    <textarea id="said" placeholder="اتكلم أو اكتب هنا… أنا عملت إيه النهارده"></textarea>
+    <div class="row" style="margin-top:8px;align-items:center"><button class="btn mic" id="mic" type="button" hidden>🎤 اتكلم</button><button class="btn" id="parse" type="button">حلّل وسجّل</button><button class="chip" id="clr" type="button">امسح</button></div>
+    <div class="sub" id="micnote" hidden>المايك بيشتغل من Chrome على السامسونج أو اللاب بس. على الآيفون استخدم مايك الكيبورد والصفحة هتفهم الكلام برضه.</div>
+    <div class="sub" id="talkmsg" role="status"></div>
+    <div id="prev"></div>
+  </div>
+
+  <div class="box" id="box"></div>
+
+  <div class="card" id="logcard">
+    <h2>سجل اليوم: الدوا والأكل بمواعيدهم</h2>
+    <div id="mverdict"></div>
+    <div class="mlog" id="mlog"></div>
+    <details style="margin-top:12px"><summary class="sub" style="cursor:pointer">إضافة وجبة بإيدك</summary>
+    <div class="row" id="mtype" style="margin-top:10px">
+      <button class="chip on" data-t="فطار">فطار</button><button class="chip" data-t="سناك">سناك</button><button class="chip" data-t="غدا">غدا</button><button class="chip" data-t="عشا">عشا</button><button class="chip" data-t="مشروب">مشروب</button>
+    </div>
+    <div class="inrow"><input type="time" id="mtime" aria-label="الميعاد"><input type="text" id="mwhat" placeholder="أكلت إيه؟ مثلًا: رز وخضار وفراخ مشوية"></div>
+    <div class="row" id="quick" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="madd">سجّل الوجبة</button></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>الالتزام بالأكل النهارده</h2>
+    <div class="row" id="food">
+      <button class="chip good" data-f="ok">ملتزم بالأكل الصحي</button>
+      <button class="chip badc" data-f="no">مش ملتزم</button>
+    </div>
+    <h2 style="margin-top:16px">حاسس بإيه؟</h2>
+    <div class="row" id="sym"></div>
+    <textarea id="note" placeholder="أي ملاحظة: أكلت إيه، حصل إيه، الألم كان امتى…"></textarea>
+    <div class="saved" id="saved"></div>
+  </div>
+
+  <div class="card">
+    <h2>التزامك في الكورس</h2>
+    <div class="stats" id="stats"></div>
+    <div class="grid" id="grid"></div>
+    <div class="legend"><span><i style="background:var(--okbg);border:1px solid var(--ok)"></i>كل الجرعات</span><span><i style="background:var(--acc2);border:1px solid var(--acc)"></i>ناقص جرعة</span><span><i style="background:var(--badbg);border:1px solid var(--bad)"></i>ولا جرعة</span><span><i style="background:var(--bg);border:1px solid var(--line)"></i>لسه</span></div>
+    <div class="row" style="margin-top:14px;align-items:center">
+      <button class="btn" id="copy">انسخ الجدول (للصقه في Excel)</button>
+      <span class="sub" id="copied"></span>
+    </div>
+    <div class="row" style="margin-top:10px;align-items:center"><button class="chip" id="syncNow">زامن مع Google Sheets دلوقتي</button><a class="chip" style="display:inline-flex;align-items:center;text-decoration:none" href="https://docs.google.com/spreadsheets/d/1iTEbivepw6-SPBknEyGjOallaW30IujpcR8sbnN7_xA/edit">افتح الشيت</a></div>
+    <div class="sub" id="gs"></div>
+    <div class="note">عايز ملف Excel أو PDF بالبيانات؟ قولي في الشات «طلّعلي تقرير الكورس» وأنا أعمله من البيانات المتسجلة هنا.</div>
+  </div>
+
+  <div class="card">
+    <h2>دليل الكورس</h2>
+    <div class="tabs" id="tabs">
+      <button class="chip on" data-p="meds">الأدوية</button>
+      <button class="chip" data-p="food">الأكل</button>
+      <button class="chip" data-p="day">يومك</button>
+      <button class="chip" data-p="life">نصايح</button>
+      <button class="chip" data-p="dr">امتى تكلم الدكتور</button>
+    </div>
+
+    <div class="pane on" id="p-meds">
+      <table class="stack">
+        <thead><tr><th>الدوا</th><th>الجرعة</th><th>الميعاد</th><th>بالنسبة للأكل</th></tr></thead>
+        <tbody>
+          <tr><td><b>كونترولوك ٤٠ مجم</b><br><span class="sub">(بنتازول)</span></td><td>قرص مرة واحدة</td><td>الصبح ٩:٣٠</td><td>على الريق، قبل الفطار بـ٣٠ دقيقة</td></tr>
+          <tr><td><b>جاست ريج ٢٠٠ مجم</b></td><td>قرص مرتين</td><td>٩:٣٠ الصبح و١٠:٠٠ بالليل</td><td>قبل الفطار وقبل العشا بـ٣٠ دقيقة</td></tr>
+          <tr><td><b>ألكابرايد ٥٠ مجم</b></td><td>قرص مرة واحدة</td><td>بالليل ١١:٠٠</td><td>بعد العشا، قبل النوم بنص ساعة</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li>الكورس <b>٣٠ يوم متواصلين</b>. متوقفش لو حسيت بتحسن في النص، لأن الوقف بدري هو اللي بيرجّع الالتهاب.</li>
+        <li>لو نسيت جرعة وافتكرت قريب من ميعادها خدها. لو قرّبت على الجرعة اللي بعدها، اسيبها و<b>متضاعفش</b> الجرعة.</li>
+        <li>الكونترولوك يتبلع صحيح بمية، متكسرهوش ومتمضغهوش.</li>
+        <li>المواعيد دي حسب قراية الصيدلي للروشتة. أي تغيير يبقى من الدكتورة.</li>
+      </ul>
+    </div>
+
+    <div class="pane" id="p-food">
+      <div class="two">
+        <div class="no"><b>ممنوع طول الكورس</b>
+          <ul>
+            <li>الشطة والتوابل الحامية والفلفل</li>
+            <li>المقليات والأكل المسبّك والدسم</li>
+            <li>اللانشون والسوسيس والبسطرمة والمصنّعات</li>
+            <li>الفول والطعمية</li>
+            <li>القهوة والشاي على معدة فاضية</li>
+            <li>المياه الغازية والمخللات</li>
+            <li>الشوكولاتة والنعناع (بيزوّدوا الحموضة)</li>
+            <li>عصير البرتقال والليمون والصلصة التقيلة</li>
+            <li>الأكل الكتير جدًا في وجبة واحدة</li>
+          </ul>
+        </div>
+        <div class="yes"><b>كُل من دول</b>
+          <ul>
+            <li>بيض مسلوق، جبنة قريش أو بيضا قليلة الملح</li>
+            <li>زبادي ورايب</li>
+            <li>شوفان، عيش بلدي أو توست</li>
+            <li>فراخ وسمك مشوي أو مسلوق</li>
+            <li>رز وبطاطس ومكرونة مسلوقة</li>
+            <li>خضار مطبوخ: كوسة، جزر، بطاطس</li>
+            <li>موز، تفاح مقشر</li>
+            <li>ينسون أو بابونج دافي</li>
+            <li>مية كفاية طول اليوم</li>
+          </ul>
+        </div>
+      </div>
+      <div class="hint" style="margin-top:12px">عشان القولون: قلّل الأكل اللي بيعمل غازات (الكرنب، القرنبيط، البصل الني، البقوليات الكتير) لو لاقيت عندك انتفاخ.</div>
+    </div>
+
+    <div class="pane" id="p-day">
+      <ul class="sched">
+        <li><span class="t">٨:٠٠ ص</span><span>تصحى. اشرب كوباية مية، ومن غير شاي ولا قهوة.</span></li>
+        <li><span class="t">٩:٣٠ ص</span><span><b>كونترولوك + جاست ريج</b> على الريق (خد معاك مية في العربية).</span></li>
+        <li><span class="t">١٠:٠٠ ص</span><span><b>الفطار</b>، مثلًا بيض مسلوق وجبنة وعيش. الشاي بعد الأكل مش قبله.</span></li>
+        <li><span class="t">١:٠٠ م</span><span>سناك في الشغل: زبادي، موزة، أو بسكوت سادة.</span></li>
+        <li><span class="t">٤:٠٠ م</span><span>سناك تاني في الشغل أو في السكة: ساندوتش جبنة صغير، أو تفاحة مقشرة، أو بسكوت شوفان.</span></li>
+        <li><span class="t">٧:٣٠ م</span><span><b>الغدا</b> لما توصل البيت (ما بين ٧ و٨): فراخ أو سمك مشوي مع رز وخضار مطبوخ.</span></li>
+        <li><span class="t">١٠:٠٠ م</span><span><b>جاست ريج</b> قبل العشا.</span></li>
+        <li><span class="t">١٠:٣٠ م</span><span><b>العشا</b> خفيف جدًا عشان لسه متغدي: زبادي، أو جبنة قريش بعيش، أو شوفان باللبن.</span></li>
+        <li><span class="t">١١:٠٠ م</span><span><b>ألكابرايد</b> بعد العشا، وبعدها بنص ساعة تنام.</span></li>
+      </ul>
+      <div class="note">مواعيد الدوا ثابتة. مواعيد السناك والغدا متظبطة على يومك (الشغل لحد ٥–٧ والغدا في البيت)، المهم إن المعدة متفضلش فاضية أكتر من ٣ لـ٤ ساعات.</div>
+    </div>
+
+    <div class="pane" id="p-life">
+      <ul>
+        <li>كُل على <b>٥ وجبات صغيرة</b> بدل ٣ كبار، وامضغ كويس ومتستعجلش.</li>
+        <li>متنامش على طول بعد العشا. لو تقدر خلي بين العشا والنوم ساعتين، أو على الأقل متنامش مفرود على طول.</li>
+        <li>ارفع راسك بمخدة زيادة وإنت نايم لو بتحس بحموضة بالليل.</li>
+        <li>اتمشى ١٥ لـ٢٠ دقيقة بعد الغدا أو العشا، ده بيريّح القولون.</li>
+        <li>القهوة والشاي: كوباية واحدة في اليوم، وبعد الأكل بس.</li>
+        <li><b>متاخدش مسكنات</b> زي البروفين والفولتارين والكيتوفان والأسبرين من غير ما تسأل الدكتورة، لأنها بتهيّج المعدة جامد.</li>
+        <li>لو بتدخن، التدخين بيأخّر شفا المعدة.</li>
+        <li>نوم كفاية وتقليل التوتر بيفرقوا مع القولون العصبي.</li>
+      </ul>
+    </div>
+
+    <div class="pane" id="p-dr">
+      <div class="warn"><b>كلّم الدكتورة أو روح طوارئ فورًا لو حصل أي حاجة من دول:</b>
+        <ul>
+          <li>ترجيع فيه دم أو لونه زي البن</li>
+          <li>براز أسود زي القطران أو فيه دم</li>
+          <li>ألم شديد في البطن مش بيهدى</li>
+          <li>صعوبة في البلع أو قيء مستمر</li>
+          <li>نزول في الوزن من غير سبب</li>
+          <li>دوخة شديدة أو إغماء</li>
+        </ul>
+      </div>
+      <p class="note">لو بعد أسبوعين على الكورس الأعراض زي ما هي أو بتزيد، كلّم الدكتورة قبل ما الشهر يخلص.</p>
+    </div>
+  </div>
+  <div class="status" id="status">بيحمّل…</div>
+</div>
+
+<script src="bridge.js?v=1"></script>
+<script src="../rec.js?v=17"></script>
+<script>
+{
+const AR='٠١٢٣٤٥٦٧٨٩';const ar=s=>String(s).replace(/\d/g,d=>AR[d]);
+const START=new Date(2026,10,22),N=30;
+const DAYS=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const days=Array.from({length:N},(_,i)=>{const d=new Date(START);d.setDate(d.getDate()+i);return d});
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmt=d=>ar(d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate());
+const SLOTS=[
+ {id:'m',name:'الصبح',time:'٩:٣٠ ص',tag:'على الريق، قبل الفطار بـ٣٠ دقيقة',hint:'افطر الساعة ١٠ بعد الدوا بنص ساعة',meds:[{k:'c',n:'كونترولوك ٤٠ مجم',s:'قرص، على الريق'},{k:'gm',n:'جاست ريج ٢٠٠ مجم',s:'قرص، قبل الفطار'}]},
+ {id:'e',name:'قبل العشا',time:'١٠:٠٠ م',tag:'قبل العشا بـ٣٠ دقيقة',hint:'اتعشى ١٠:٣٠ عشا خفيف',meds:[{k:'ge',n:'جاست ريج ٢٠٠ مجم',s:'قرص، قبل العشا'}]},
+ {id:'n',name:'قبل النوم',time:'١١:٠٠ م',tag:'بعد العشا، قبل النوم بنص ساعة',hint:'متنامش مفرود على طول بعد الأكل',meds:[{k:'a',n:'ألكابرايد ٥٠ مجم',s:'قرص، بعد العشا'}]}];
+const MK=['c','gm','ge','a'];
+const Z={id:'z',name:'ليلة البداية: السبت ٢٠٢٦/١١/٢١',time:'قبل النوم',tag:'بعد الأكل، قبل النوم بنص ساعة',hint:'أول قرص في الكورس. الليلة دي ألكابرايد بس',meds:[{k:'a0',n:'ألكابرايد ٥٠ مجم',s:'قرص، بعد الأكل'}]};
+const SYM=['تمام ومفيش حاجة','حموضة','حرقان','انتفاخ','ألم فم المعدة','مغص قولون','غثيان','إمساك','إسهال'];
+const data={};let db=null;let sel=0;let local=false;
+const RAW=(()=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((t-START)/864e5)})();
+const todayI=Math.max(0,Math.min(N-1,RAW));sel=todayI;
+const $=id=>document.getElementById(id);
+const get=i=>data[key(days[i])]||{};
+const cnt=r=>MK.filter(k=>r[k]).length;
+
+
+const NORM=t=>String(t).replace(/[ً-ْ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+const RULES=[
+ ['bad','شطه|حار|حراق|فلفل حار|هريسه|دقه','شطة / حار'],
+ ['bad','مقلي|مقليات|محمر|بانيه|شيبسي|شيبس|بطاطس محمره|فرايز|كرسبي|مسقعه','مقليات'],
+ ['bad','لانشون|سوسيس|بسطرمه|هوت ?دوج|سجق|مرتديلا|برجر|حواوشي','لحوم مصنّعة'],
+ ['bad','فول|طعميه|فلافل','فول وطعمية'],
+ ['bad','بيبسي|كولا|كوكا|سفن|حاجه ساقعه|مياه غازيه|ساقع|ريد ?بول|بوجي|انرجي','مياه غازية'],
+ ['bad','مخلل|طرشي|زيتون مخلل','مخللات'],
+ ['bad','شوكولاته|شيكولاته|شوكولا|نوتيلا','شوكولاتة'],
+ ['bad','نعناع','نعناع'],
+ ['bad','برتقال|يوسفي|ليمون|جريب','موالح حمضية'],
+ ['bad','بيتزا|شاورما|كشري|كبده اسكندراني|فسيخ|رنجه|سردين مملح','أكل تقيل أو حار'],
+ ['mid','قهوه|نسكافيه|اسبريسو|كابتشينو|شاي','قهوة/شاي: تمام بعد الأكل بس، مش على معدة فاضية'],
+ ['mid','بصل|كرنب|قرنبيط|لوبيا|عدس|فاصوليا ناشفه','ممكن يعمل غازات للقولون'],
+ ['mid','محشي|ملوخيه|طبيخ|صلصه|طماطم','حلو، بس من غير شطة وصلصة قليلة'],
+ ['mid','كيك|حلويات|بسبوسه|كنافه|جاتوه','سكريات كتير بتتعب، خليها قليلة'],
+ ['ok','زبادي|رايب|لبن|بيض|جبن|قريش|شوفان|توست|عيش|بقسماط|فراخ|دجاج|سمك|رز|ارز|مكرونه|بطاطس|خضار|كوسه|جزر|بسله|سبانخ|شوربه|موز|تفاح|كمثري|بطيخ|خوخ|ينسون|بابونج|مايه|مياه|بسكوت|عسل|لحمه مسلوقه|مسلوق|مشوي|كاموني|خيار','']];
+function evalFood(txt){const t=NORM(txt);const bad=[],mid=[];let ok=false;
+ RULES.forEach(([lv,re,why])=>{if(new RegExp(NORM(re)).test(t)){if(lv==='bad')bad.push(why);else if(lv==='mid')mid.push(why);else ok=true}});
+ if(/مشوي|مسلوق/.test(t)&&bad.includes('مقليات')===false){}
+ if(bad.length)return{v:'bad',why:'خارج القاعدة: '+[...new Set(bad)].join('، ')};
+ if(mid.length)return{v:'mid',why:[...new Set(mid)].join('، ')};
+ if(ok)return{v:'ok',why:'أكل مناسب للكورس'};
+ return{v:'unk',why:'مقدرتش أقيّمها، ابعتهالي في الشات وأنا أقولك'}}
+const VL={ok:['صحي ✔','b-ok'],bad:['خارج القاعدة ✘','b-bad'],mid:['ماشي بحذر','b-mid'],unk:['مش متقيّم','b-unk']};
+const QUICK=['خضار مطبوخ','رز','طبيخ','مكرونة','فراخ مشوية','سمك مشوي','بيض مسلوق','جبنة قريش','زبادي','عيش','بسكوت','موز','شوربة','شاي بعد الأكل'];
+let mType='فطار';
+const toMin=t=>{const[h,m]=String(t||'0:0').split(':').map(Number);return h*60+m};
+const arT=t=>{if(!t)return'';let[h,m]=t.split(':').map(Number);const pm=h>=12;const h12=((h+11)%12)+1;return ar(h12+':'+String(m).padStart(2,'0'))+(pm?' م':' ص')};
+function nowT(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+const MED={c:'كونترولوك ٤٠',gm:'جاست ريج ٢٠٠ (صبح)',ge:'جاست ريج ٢٠٠ (قبل العشا)',a:'ألكابرايد ٥٠',a0:'ألكابرايد ٥٠ (ليلة البداية)'};
+function linkNote(m,r){const d=(k)=>r[k+'_t']?toMin(m.t)-toMin(r[k+'_t']):null;let x=null,txt='';
+ if(m.type==='فطار'){x=d('c')??d('gm');if(x!==null)txt='بعد دوا الصبح بـ'+ar(x)+' دقيقة'}
+ else if(m.type==='عشا'){x=d('ge');if(x!==null)txt='بعد الجاست ريج بـ'+ar(x)+' دقيقة'}
+ if(x===null)return'';const good=x>=15&&x<=60;return `<div class="link" style="color:var(--${good?'ok':'bad'})">${txt} ${good?'✔':x<15?'(بدري، المفروض ٢٠–٣٠ دقيقة)':'(متأخر، المعدة فضلت فاضية)'}</div>`}
+function renderLog(){
+ const r=get(sel);const ms=[...(r.meals||[])].sort((a,b)=>toMin(a.t)-toMin(b.t));
+ const ev=[...ms.map(m=>({...m,kind:'food'})),...Object.keys(MED).filter(k=>r[k]&&r[k+'_t']).map(k=>({kind:'med',k,t:r[k+'_t']}))].sort((a,b)=>toMin(a.t)-toMin(b.t));
+ let html='',lastFood=null;ev.forEach(m=>{
+  if(m.kind==='med'){let extra='';if(m.k==='a'){const dn=ms.filter(x=>x.type==='عشا').pop();if(dn){const g=toMin(m.t)-toMin(dn.t);extra=`<div class="link" style="color:var(--${g>=0?'ok':'bad'})">${g>=0?'بعد العشا بـ'+ar(g)+' دقيقة ✔':'قبل العشا، المفروض بعده'}</div>`}}
+   const ed=editId==='med:'+m.k?`<div class="edit"><input type="time" id="ed-t" value="${m.t}"><div class="row"><button class="btn" data-medsave="${m.k}">احفظ الميعاد</button><button class="chip" data-medoff="${m.k}">مخدتهوش</button><button class="chip" data-cancel>إلغاء</button></div></div>`:'';
+   html+=`<div class="meal"><span class="mt">${arT(m.t)}</span><div><b>دوا:</b> ${MED[m.k]} <span class="badge b-ok">اتاخد</span>${extra}${ed}</div><div class="acts"><button class="del" data-edit="med:${m.k}" aria-label="عدّل">✎</button></div></div>`;return}
+  if(lastFood&&toMin(m.t)-toMin(lastFood.t)>240)html+=`<div class="gap">فات أكتر من ٤ ساعات من غير أكل</div>`;lastFood=m;
+  const[l,c]=VL[m.v]||VL.unk;
+  html+=`<div class="meal"><span class="mt">${arT(m.t)}</span><div><b>${m.type}:</b> ${esc(m.what)}<div><span class="badge ${c}">${l}</span> <span class="why">${esc(m.why)}</span></div>${linkNote(m,r)}${editId===m.id?`<div class="edit"><div class="inrow"><input type="time" id="ed-t" value="${m.t}"><select id="ed-type">${['فطار','سناك','غدا','عشا','مشروب'].map(x=>`<option${x===m.type?' selected':''}>${x}</option>`).join('')}</select></div><input type="text" id="ed-what" value="${esc(m.what)}"><div class="row"><button class="btn" data-save="${m.id}">احفظ التعديل</button><button class="chip" data-cancel>إلغاء</button></div><div class="sub" id="ed-msg"></div></div>`:''}</div><div class="acts"><button class="del" data-edit="${m.id}" aria-label="عدّل">✎</button><button class="del" data-id="${m.id}" aria-label="امسح">×</button></div></div>`});
+ $('mlog').innerHTML=html||'<div class="sub">لسه مفيش حاجة متسجلة في اليوم ده.</div>';
+ const b=ms.filter(m=>m.v==='bad').length;
+ $('mverdict').innerHTML=ms.length?`<div class="verdict ${b?'b-bad':'b-ok'}">${b?'النهارده فيه '+ar(b)+' وجبة خارج القاعدة':'أكل النهارده ماشي على القواعد ✔'} (${ar(ms.length)} وجبة متسجلة)</div>`:'';
+ $('quick').innerHTML=QUICK.map(q=>`<button class="chip" data-q="${q}">${q}</button>`).join('');
+ document.querySelectorAll('#mtype .chip').forEach(x=>x.classList.toggle('on',x.dataset.t===mType));
+ if(!$('mtime').value)$('mtime').value=nowT();
+}
+const esc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function addMeal(){const what=$('mwhat').value.trim();if(!what)return;const t=$('mtime').value||nowT();
+ const e=teaCtx({...evalFood(what),what,t,type:mType},get(sel).meals||[],true);const ms=[...(get(sel).meals||[]),{id:Date.now().toString(36),t,type:mType,what,v:e.v,why:e.why}];
+ const anyBad=ms.some(m=>m.v==='bad');$('mwhat').value='';$('mtime').value='';
+ save({meals:ms,food:anyBad?'no':'ok'},'الوجبة اتسجلت ✔')}
+
+function dayCtx(i,exceptId){const r=get(i);const L=[];
+ Object.keys(MED).forEach(k=>{if(r[k])L.push((r[k+'_t']||'??:??')+' دوا: '+MED[k])});
+ (r.meals||[]).forEach(m=>{if(m.id!==exceptId)L.push(m.t+' '+m.type+': '+m.what)});
+ L.sort();
+ if(r.sym&&r.sym.length)L.push('أعراض: '+r.sym.join('، '));
+ if(r.note)L.push('ملاحظات: '+r.note);
+ return L.length?L.join('\n'):'لسه مفيش حاجة متسجلة في اليوم ده'}
+const DRINK=/قهوه|نسكافيه|اسبريسو|كابتشينو|شاي/;
+const WITHFOOD=new RegExp(NORM(RULES[RULES.length-1][1]));
+function teaCtx(it,list,strict){const w=NORM(it.what||'');if(!DRINK.test(w))return it;const tm=toMin(it.t);
+ const prev=list.filter(m=>m!==it&&m.type!=='مشروب'&&toMin(m.t)<=tm&&tm-toMin(m.t)<=240).sort((a,b)=>toMin(b.t)-toMin(a.t))[0];
+ const msg=p=>'بعد '+p.type+' الساعة '+arT(p.t)+'، تمام: كوباية واحدة في اليوم';
+ if(prev){if(it.v==='bad'&&!/شوكولا|نعناع|غازي|كولا|بيبسي|شطه|مقلي/.test(w))return{...it,v:'mid',why:msg(prev)};
+  if(it.v==='mid'&&strict)return{...it,why:msg(prev)};return it}
+ if(strict&&it.v!=='bad'&&!WITHFOOD.test(w.replace(/شاي|قهوه|نسكافيه/g,'')))return{...it,v:'bad',why:'على معدة فاضية: مفيش أكل متسجل قبله بـ٤ ساعات'};
+ return it}
+let pending=null,sampleFn,dict;
+function showPrev(){if(!pending){$('prev').innerHTML='';return}
+ const rows=pending.map(it=>it.kind==='med'?`<div>${arT(it.t)} · <b>دوا:</b> ${it.keys.map(k=>MED[k]).join(' + ')}</div>`:it.kind==='food'?`<div>${arT(it.t)} · <b>${it.type}:</b> ${esc(it.what)} <span class="badge ${(VL[it.v]||VL.unk)[1]}">${(VL[it.v]||VL.unk)[0]}</span><div class="why">${esc(it.why||'')}</div></div>`:`<div><b>ملاحظة:</b> ${esc(it.text)}</div>`).join('');
+ $('prev').innerHTML=`<div class="prev">${rows}</div><div class="row" style="margin-top:8px"><button class="btn" id="okPrev">احفظ</button><button class="chip" id="noPrev">إلغاء</button></div>`}
+function fallbackParse(txt){const it={kind:'food',type:mType,what:txt,t:nowT(),...evalFood(txt)};return[teaCtx(it,get(sel).meals||[],true)]}
+/* ---------- فهم العامية المصرية على الجهاز (فوري، وبعدين الذكاء الاصطناعي يظبطه) ---------- */
+let parseSeq=0,lastParsed='',autoT=null;
+const ARD=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const HW={'واحده':1,'واحد':1,'اتنين':2,'تلاته':3,'اربعه':4,'خمسه':5,'سته':6,'سبعه':7,'تمانيه':8,'تسعه':9,'عشره':10,'حداشر':11,'احداشر':11,'اتناشر':12,'اطناشر':12};
+const TRE=new RegExp('(الساعه\\s*)?(?<![\\dء-ي])(?:[وب])?(\\d{1,2}|'+Object.keys(HW).join('|')+')(?![\\dء-ي])(?:\\s*[:.]\\s*(\\d{1,2}))?(\\s*(?:و\\s*)?(?:نص|ربع|تلت)|\\s*الا\\s*(?:ربع|تلت))?\\s*(الصبح|صباحا|الفجر|الضهر|الظهر|العصر|المغرب|بالليل|باليل|بليل|مساء)?','g');
+function findTime(seg){const s=ARD(NORM(seg));TRE.lastIndex=0;let m;
+ while((m=TRE.exec(s))){let h=HW[m[2]]??+m[2],mi=m[3]?+m[3]:0;const fr=m[4]||'',per=m[5]||'';
+  const ctx=m[1]||m[3]||fr||per||!s.slice(m.index+m[0].length).trim();
+  if(!ctx||isNaN(h)||h>23||mi>59)continue;
+  if(/الا/.test(fr)){h=h-1;mi=/تلت/.test(fr)?40:45;if(h<0)h=23}else if(/نص/.test(fr))mi=30;else if(/ربع/.test(fr))mi=15;else if(/تلت/.test(fr))mi=20;
+  if(/الصبح|صباحا|الفجر/.test(per)){if(h===12)h=0}else if(/الضهر|الظهر/.test(per)){if(h<=5)h+=12}else if(per){if(h<12)h+=12}else if(h>=1&&h<=6)h+=12;
+  return{t:String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0'),pm:!!per}}
+ return null}
+const MEDR=[['c',/كنترو|كونترو|كونطرو|كنطرو|بنتلوك|بانتو|بنتوب|بنتابر/],['g',/جاست|جست ?ر|جاسترج|جاس ريج|جاز ريج|جستريج/],['a',/الكابر|الكا بر|الكبرايد|كابرايد|الكابريد|الكبريد|الكبراي/]];
+const TSTOP=new Set(['الساعه','انا','النهارده','الصبح','صباحا','الفجر','الضهر','الظهر','العصر','المغرب','بالليل','باليل','بليل','مساء','نص','ونص','ربع','وربع','تلت','وتلت','الا','دقيقه','دقايق']);
+function cleanWhat(s){return s.split(/\s+/).filter(w=>{const n0=ARD(NORM(w)),n=n0.replace(/^[وب](?=.)/,'');return w&&!/^[\d:.]+$/.test(n)&&!TSTOP.has(n0)&&!TSTOP.has(n)&&HW[n]==null&&HW[n0]==null}).join(' ').replace(/^و\s*/,'').trim()}
+function localParse(txt){
+ const segs=txt.replace(/\s+(?:و\s*)?(?:بعدين|بعد كده|بعد كدة|وبعدها)\s+/g,'|').replace(/[،,؛\n]+|\.(?![\d٠-٩])/g,'|').replace(/\s+و(?=(?:خدت|اخدت|أخدت|فطرت|افطرت|أفطرت|اتغديت|اتعشيت|كلت|اكلت|أكلت|شربت|حسيت|عندي|جالي|نسيت))/g,'|').split('|').map(s=>s.trim()).filter(Boolean);
+ const out=[];let lastT=null,gmDone=!!get(sel).gm;const W=ARD(NORM(txt)),night=/اتعشيت|عشا|الكابر|الكبرايد|بالليل|النوم/.test(W)&&!/الصبح|الريق|فطرت|فطار|كنترو|كونترو/.test(W);const p12=t=>{const[h,m]=t.split(':').map(Number);return String(h+12).padStart(2,'0')+':'+String(m).padStart(2,'0')};
+ segs.forEach(seg=>{const n=ARD(NORM(seg)),ft=findTime(seg),t=ft?ft.t:(lastT||nowT());if(ft)lastT=ft.t;
+  const neg=/نسيت|مخدتش|ماخدتش|مخدتهوش|ماخدتهوش|مخدتهاش/.test(n);let keys=[];
+  MEDR.forEach(([k,re])=>{if(re.test(n))keys.push(k)});
+  if(!keys.length&&/دوا|ادويه|العلاج/.test(n)){if(/الريق|دوا الصبح|ادويه الصبح/.test(n))keys=['c','g'];else if(/النوم/.test(n))keys=['a']}
+  keys=keys.map(k=>k!=='g'?k:(toMin(t)>=16*60||(gmDone&&toMin(t)>=12*60)||/العشا|بالليل/.test(n)||night)?'ge':'gm');
+  if(keys.length&&neg){out.push({kind:'note',text:seg});return}
+  if(keys.length){let mt=t;if(keys.some(k=>k==='ge'||k==='a')&&!(ft&&ft.pm)&&toMin(t)<12*60){mt=p12(t);lastT=mt}
+   if(keys.includes('gm'))gmDone=true;out.push({kind:'med',keys:[...new Set(keys)],t:mt})}
+  const strong=seg.match(/(فطرت|أفطرت|افطرت|اتغديت|اتغدّيت|اتعشيت|اتعشّيت|كلت|أكلت|اكلت|شربت)/);let type='',what='';
+  if(strong){what=cleanWhat(seg.slice(strong.index+strong[0].length));const v=NORM(strong[0]);type=/فطر/.test(v)?'فطار':/اتغدي/.test(v)?'غدا':/اتعشي/.test(v)?'عشا':/شربت/.test(v)?'مشروب':''}
+  else if(!keys.length&&evalFood(seg).v!=='unk'){what=cleanWhat(seg);type=/فطار/.test(n)?'فطار':/غدا/.test(n)?'غدا':/عشا/.test(n)?'عشا':''}
+  if(strong||what){what=what||type||'أكل';const mm=toMin(t);
+   if(!type)type=DRINK.test(NORM(what))&&!WITHFOOD.test(NORM(what).replace(/شاي|قهوه|نسكافيه/g,''))?'مشروب':mm<11*60?'فطار':mm<17*60?'سناك':mm<21*60?'غدا':'عشا';
+   let ftT=t;if(!(ft&&ft.pm)&&((type==='عشا'&&toMin(t)<12*60)||(type==='غدا'&&toMin(t)<9*60))){ftT=p12(t);lastT=ftT}
+   out.push({kind:'food',type,what,t:ftT,...evalFood(what)});return}
+  if(!keys.length&&/حموضه|حرقان|انتفاخ|مغص|غثيان|وجع|الم|امساك|اسهال|ترجيع|تعبان|دوخه|كويس|تمام/.test(n))out.push({kind:'note',text:seg})});
+ const allF=[...(get(sel).meals||[]),...out.filter(x=>x.kind==='food')];
+ return out.map(it=>it.kind==='food'?teaCtx(it,allF,false):it)}
+function PROMPT(txt,audio){
+ const prompt=`انت بتسجّل يوميات مريض التهاب معدة وقولون في كورس علاج. حلّل كلامه (بالعامية المصرية، وممكن يكون فيه أخطاء من التسجيل الصوتي) لقائمة أحداث بمواعيدها.
+الكلام غالبًا جاي من إملاء صوتي بالعامية المصرية، فأسماء الأدوية ممكن تيجي مكتوبة غلط: «كنترولوك / كونترو لوك / بنتلوك / بانتوبرازول» = كونترولوك، «جست رج / جاسترج / جاز ريج / جاست ريج» = جاست ريج، «الكابريد / الكا برايد / الكبرايد» = ألكابرايد. ولو قال «دوا الصبح» يبقى كونترولوك + جاست ريج، و«دوا النوم» يبقى ألكابرايد.
+الأرقام ممكن تيجي كلام («تسعة ونص» = 09:30، «عشرة إلا ربع» = 09:45، «حداشر بالليل» = 23:00) أو أرقام عربي أو إنجليزي. «الضهر» حوالي ١٢–١٣، «العصر» ١٥–١٦، «المغرب» ١٧–١٨، «بالليل» بعد ١٨.
+افهم العامية: «فطرت» = فطار، «اتغديت» = غدا، «اتعشيت» = عشا، «كلت حاجة خفيفة / سندوتش في الشغل» = سناك، «شربت» = مشروب. صحّح كلمات الأكل اللي الإملاء غلط فيها للمعنى الأقرب، واكتب الأكل بالعامية زي ما بيتقال.
+لو قال «نسيت الدوا / مخدتهوش» متسجلهوش كدوا، اكتبه في note.`;
+ const prompt2=`
+الأدوية ومفاتيحها: c = كونترولوك ٤٠ (بنتازول) الصبح على الريق. gm = جاست ريج ٢٠٠ الصبح قبل الفطار. ge = جاست ريج ٢٠٠ بالليل قبل العشا. a = ألكابرايد ٥٠ بالليل بعد العشا.
+لو قال جاست ريج من غير ما يحدد: قبل الساعة ٤ العصر = gm، بعدها = ge.
+سجل اليوم ده لحد دلوقتي (اتسجل قبل كده، متكررهوش في items، بس احكم على كلامه في ضوءه):
+${dayCtx(sel)}
+مهم جدًا: احكم على كل حاجة في ضوء السجل ده وكلامه كله مع بعض، زي ما دكتور متابع معاه طول اليوم. الشاي أو القهوة أو النسكافيه يبقى "على معدة فاضية" بس لو مفيش أكل قبله بـ٤ ساعات أو أقل، لا في السجل ولا في نفس الكلام. لو فيه أكل قبله يبقى "mid" والسبب يقول إنه بعد الأكل. لو جاست ريج الصبح (gm) متسجل خلاص، أي جاست ريج جديد يبقى ge. متقولش عن حاجة إنها ناقصة أو حصلت من غير أكل وهي متسجلة في السجل.
+الساعة دلوقتي ${nowT()}. لو مقالش ميعاد استخدم الساعة دلوقتي. حوّل المواعيد لـ HH:MM بنظام ٢٤ ساعة (مثلًا "٩ ونص الصبح" = 09:30، "١٠ بالليل" = 22:00، "٧ المغرب" = 19:00).
+نوع الوجبة واحد من: فطار، سناك، غدا، عشا، مشروب.
+قيّم كل وجبة: v = "ok" لو مناسبة لالتهاب المعدة، "mid" لو مقبولة بحذر (شاي/قهوة بعد الأكل، صلصة، أكل بيعمل غازات، حلويات)، "bad" لو خارج القاعدة (شطة/حار، مقليات، لانشون ومصنعات، فول وطعمية، مياه غازية، مخللات، شوكولاتة، نعناع، موالح، قهوة أو شاي على معدة فاضية، أكل تقيل زي الكشري والبيتزا والشاورما). why = سبب قصير جدًا بالعامية المصرية.
+أي أعراض أو كلام تاني حطه في note.
+رجّع JSON بس بالشكل ده: {"transcript":"…","items":[{"kind":"med","keys":["c","gm"],"t":"09:30"},{"kind":"food","type":"فطار","what":"بيض وجبنة وعيش","t":"10:00","v":"ok","why":"أكل خفيف مناسب"},{"kind":"note","text":"..."}]}
+${audio?'اسمع التسجيل الصوتي المرفق (بالعامية المصرية) لآخره بتركيز حتى لو الصوت واطي، ومتألفش كلام مش موجود. اكتب كلامه زي ما اتقال بالعامية في "transcript"، وبعدين طلّع الأحداث منه.':'كلامه: """'+txt+'"""'}`;
+ return prompt+'\n'+prompt2}
+async function parseSaid(){const txt=$('said').value.trim();if(!txt)return;if(txt===lastParsed&&pending)return;
+ const my=++parseSeq;lastParsed=txt;let quick=[];try{quick=localParse(txt)}catch(e){quick=[]}
+ if(quick.length){pending=quick;showPrev()}
+ $('talkmsg').textContent=quick.length?'ثانية وبظبط الفهم…':'بحلّل…';
+ if(sampleFn===undefined){try{sampleFn=await window.claude.use('sample')}catch(e){sampleFn=null}}
+ if(my!==parseSeq)return;
+ if(!sampleFn){pending=quick.length?quick:fallbackParse(txt);$('talkmsg').textContent='اتفهم على الجهاز، راجعه قبل ما تحفظ';showPrev();return}
+
+ let res=null;try{res=await Promise.race([sampleFn.json(PROMPT(txt),{modelTier:'default'}),new Promise(r=>setTimeout(()=>r(null),15000))])}catch(e){if(e&&e.code==='not_granted')sampleFn=null}
+ if(my!==parseSeq)return;
+ takeAI(res,quick,txt)}
+function takeAI(res,quick,txt){
+const items=(res&&res.items||[]).filter(it=>it&&(it.kind==='note'?it.text:/^\d\d:\d\d$/.test(it.t||'')));
+ items.forEach(it=>{if(it.kind==='med')it.keys=(it.keys||[]).filter(k=>MED[k]&&k!=='a0')});
+ const got=items.filter(it=>it.kind!=='med'||it.keys.length);
+ if(got.length){const allF=[...(get(sel).meals||[]),...got.filter(x=>x.kind==='food')];pending=got.map(it=>it.kind==='food'?teaCtx(it,allF,false):it);$('talkmsg').textContent='راجع وبعدين احفظ';showPrev();return}
+ if(quick.length){pending=quick;$('talkmsg').textContent=res?'راجع وبعدين احفظ':'الفهم الذكي اتأخر، اتفهم على الجهاز. راجعه قبل ما تحفظ';showPrev();return}
+ if(res){pending=null;$('talkmsg').textContent='مفهمتش، جرّب تقولها تاني بشكل أوضح';showPrev();return}
+ if(!txt){pending=null;$('talkmsg').textContent='مسمعتش كلام، جرّب تاني';showPrev();return}
+ pending=fallbackParse(txt);$('talkmsg').textContent='التحليل مش متاح دلوقتي، سجّلتها كوجبة';showPrev()}
+function commitPrev(){if(!pending)return;const r=get(sel);const patch={};let ms=[...(r.meals||[])];let note=r.note||'';
+ pending.forEach(it=>{if(it.kind==='med')it.keys.forEach(k=>{patch[k]=true;patch[k+'_t']=it.t});
+  else if(it.kind==='food')ms.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:it.t,type:it.type||'سناك',what:it.what,v:VL[it.v]?it.v:'unk',why:it.why||''});
+  else if(it.kind==='note')note=(note?note+' | ':'')+it.text});
+ patch.meals=ms;if(ms.length)patch.food=ms.some(m=>m.v==='bad')?'no':'ok';patch.note=note;
+ pending=null;parseSeq++;lastParsed='';clearTimeout(autoT);$('said').value='';$('talkmsg').textContent='';showPrev();save(patch,'اتسجل ✔')}
+$('parse').onclick=parseSaid;
+document.addEventListener('click',e=>{if(e.target.id==='okPrev')commitPrev();if(e.target.id==='noPrev'){pending=null;$('talkmsg').textContent='';showPrev()}});
+$('said').addEventListener('input',()=>{clearTimeout(autoT);
+ if(!$('said').value.trim()){parseSeq++;pending=null;lastParsed='';showPrev();$('talkmsg').textContent='';return}
+ autoT=setTimeout(parseSaid,2500)});
+$('clr').onclick=()=>{clearTimeout(autoT);parseSeq++;lastParsed='';$('said').value='';pending=null;showPrev();$('talkmsg').textContent=''};
+/* المايك في التطبيق: بيسجّل صوتك، وGemini يسمعه ويفهم العامية ويطلّع الدوا والأكل */
+(function(){const b=$('mic'),ta=$('said');b.hidden=false;b.textContent='🎤 اتكلم';
+ const idle=()=>{b.classList.remove('on');b.textContent='🎤 اتكلم';b.disabled=false};
+ const msg=t=>{$('talkmsg').textContent=t};
+ b.onclick=async()=>{if(b.disabled)return;
+  if(!mRec.on){clearTimeout(autoT);try{await mRec.start()}catch(e){msg('لازم توافق على الميكروفون من إعدادات الموبايل');return}
+   b.classList.add('on');b.textContent='⏹ وقّف';msg('بسمعك… اتكلم عادي ودوس «وقّف» لما تخلص');return}
+  b.classList.remove('on');b.textContent='⏳ بفهم…';b.disabled=true;
+  const {b64,secs,rms}=mRec.stop();
+  if(secs<0.6){idle();msg('التسجيل قصير، جرّب تاني');return}
+  if(rms<0.0008){idle();msg('الميكروفون مجابش صوت، قرّب الموبايل واتكلم تاني');return}
+  const my=++parseSeq;msg('بفهم الكلام…');
+  try{const r=await window.mApi({action:'gen',prompt:PROMPT('',true),audio:b64,mime:'audio/wav'},60000);
+   if(my===parseSeq){const res=r.json||{},said=String(res.transcript||'').trim(),base=ta.value.trim();
+    if(said)ta.value=(base?base+' ':'')+said;lastParsed=ta.value.trim();
+    let quick=[];try{quick=said?localParse(said):[]}catch(e){}
+    takeAI(res,quick,said)}
+  }catch(e){msg(e&&e.code==='pin'?'الرقم السري اتغير':e&&e.code==='timeout'?'النت بطيء، جرّب تاني':'محصلش فهم، جرّب تاني')}
+  idle()};
+})();
+
+let editId=null;
+async function evalOne(what,type,t,id){const others=(get(sel).meals||[]).filter(m=>m.id!==id);
+ if(sampleFn===undefined){try{sampleFn=await window.claude.use('sample')}catch(e){sampleFn=null}}
+ if(sampleFn){try{const r=await sampleFn.json(`قيّم الأكل ده لمريض التهاب معدة وقولون في كورس علاج. نوع الوجبة: ${type}. الميعاد: ${t}. الأكل: """${what}""".
+سجل اليوم ده غير الوجبة دي:
+${dayCtx(sel,id)}
+احكم في ضوء السجل: الشاي أو القهوة على معدة فاضية بس لو مفيش أكل قبله بـ٤ ساعات أو أقل.
+v = "ok" لو مناسب، "mid" لو مقبول بحذر (شاي/نسكافيه/قهوة بعد الأكل، صلصة، أكل بيعمل غازات، حلويات، عيش أبيض من غير بروتين)، "bad" لو خارج القاعدة (شطة، مقليات، لانشون، فول وطعمية، مياه غازية، مخللات، شوكولاتة، نعناع، موالح، قهوة على معدة فاضية، أكل تقيل). لبن مع النسكافيه أو القهوة بيخففها شوية بس تفضل "mid".
+why = سبب قصير جدًا بالعامية المصرية. رجّع JSON بس: {"v":"ok","why":"..."}`,{modelTier:'quick'});if(r&&VL[r.v])return teaCtx({v:r.v,why:r.why||'',what,t,type},others,false)}catch(e){}}
+ return teaCtx({...evalFood(what),what,t,type},others,true)}
+document.addEventListener('click',async e=>{
+ const ed=e.target.closest('[data-edit]');if(ed){editId=editId===ed.dataset.edit?null:ed.dataset.edit;renderLog();return}
+ if(e.target.closest('[data-cancel]')){editId=null;renderLog();return}
+ const ms=e.target.closest('[data-medsave]');if(ms){const k=ms.dataset.medsave;const t=$('ed-t').value;editId=null;if(t)save({[k+'_t']:t},'الميعاد اتعدّل ✔');return}
+ const mo=e.target.closest('[data-medoff]');if(mo){const k=mo.dataset.medoff;editId=null;save({[k]:false,[k+'_t']:''},'اتشال ✔');return}
+ const sv=e.target.closest('[data-save]');if(sv){const id=sv.dataset.save;const t=$('ed-t').value,type=$('ed-type').value,what=$('ed-what').value.trim();if(!what)return;
+  $('ed-msg').textContent='بقيّم تاني…';sv.disabled=true;const ev=await evalOne(what,type,t||((get(sel).meals||[]).find(m=>m.id===id)||{}).t,id);
+  const list=(get(sel).meals||[]).map(m=>m.id===id?{...m,t:t||m.t,type,what,v:ev.v,why:ev.why}:m);editId=null;
+  save({meals:list,food:list.some(m=>m.v==='bad')?'no':'ok'},'اتعدّل ✔')}
+});
+$('madd').onclick=addMeal;$('mwhat').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addMeal()}});
+function render(){
+ const d=days[sel],r=get(sel);
+ $('range').textContent='من '+fmt(days[0])+' لحد '+fmt(days[N-1])+'، ٤ جرعات في اليوم';
+ $('dTitle').textContent=(sel===RAW?'النهارده: ':RAW<0&&sel===0?'بكرة: ':'')+'اليوم '+ar(sel+1)+' من '+ar(N);
+ $('dDate').textContent=DAYS[d.getDay()]+' '+fmt(d);
+ $('prevD').disabled=sel===0;$('nextD').disabled=sel===N-1;
+ $('track').innerHTML=days.map((x,i)=>{const c=cnt(get(i));return `<i class="${c===4?'d':c>0?'p':''} ${i===sel?'now':''}"></i>`}).join('');
+ let nextFound=false;
+ $('box').innerHTML=(sel===0?[Z,...SLOTS]:SLOTS).map(s=>{
+  const done=s.meds.every(m=>r[m.k]);let nx='';
+  if(!done&&!nextFound&&sel===todayI){nextFound=true;nx='next'}
+  return `<section class="slot ${done?'done':''} ${nx}">${nx?'<span class="nexttag">الجرعة الجاية</span>':''}
+   <div class="st"><div><b>${s.name}</b><div class="tag">${s.tag}</div></div><span class="time">${s.time}</span></div>
+   <div class="pills">${s.meds.map(m=>`<button class="pill ${r[m.k]?'on':''}" data-k="${m.k}" aria-pressed="${!!r[m.k]}"><span class="cap"></span><span>${m.n}<small>${r[m.k]?'اتاخد ✔'+(r[m.k+'_t']?' '+arT(r[m.k+'_t']):''):m.s}</small></span></button>`).join('')}</div>
+   <div class="hint">${s.hint}</div></section>`}).join('');
+ document.querySelectorAll('#food .chip').forEach(b=>b.classList.toggle('on',r.food===b.dataset.f));
+ const sy=r.sym||[];
+ $('sym').innerHTML=SYM.map(s=>`<button class="chip ${sy.includes(s)?'on':''}" data-s="${s}">${s}</button>`).join('');
+ if(document.activeElement!==$('note'))$('note').value=r.note||'';
+ renderLog();
+ // stats
+ const upto=Math.min(RAW,N-1);let taken=0,due=0,foodOk=0;
+ days.forEach((x,i)=>{const c=cnt(get(i));taken+=c;if(i<=upto)due+=4;if(get(i).food==='ok')foodOk++});
+ if(get(0).a0)taken++;if(RAW>=0)due++;
+ const pct=due?Math.round(taken/due*100):0;
+ $('stats').innerHTML=[[ar(taken)+'/'+ar(N*4+1),'جرعة اتاخدت'],[ar(pct)+'٪','التزام لحد النهارده'],[ar(foodOk),'يوم أكل صحي'],[ar(Math.max(0,Math.min(N,N-1-upto))),'يوم فاضل']].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+ $('grid').innerHTML=days.map((x,i)=>{const g=get(i),c=cnt(g);const cl=c===4?'c4':c>0?'cp':i<RAW?'c0':'';
+  return `<button class="cell ${cl} ${i===sel?'sel':''}" data-i="${i}"><b>${ar(x.getDate())}/${ar(x.getMonth()+1)}</b>${ar(c)}/٤${g.food==='ok'?'<br>أكل ✔':''}</button>`}).join('');
+}
+
+const GS_ID="1iTEbivepw6-SPBknEyGjOallaW30IujpcR8sbnN7_xA";let mcp,gsT=null,gsBusy=false,gsAgain=false;
+const gsMsg=t=>{$('gs').textContent=t};
+function sheetRows(){const out=[];let tot=[0,0,0,0],food=0;
+ days.forEach((d,i)=>{const r=get(i);MK.forEach((k,j)=>{if(r[k])tot[j]++});if(r.food==='ok')food++;
+  out.push([ar(i+1),fmt(d),DAYS[d.getDay()],...MK.map(k=>r[k]?'✔':''),ar(cnt(r))+'/٤',r.food==='ok'?'ملتزم':r.food==='no'?'مش ملتزم':'',(r.sym||[]).join('، '),(r.meals||[]).slice().sort((a,b)=>toMin(a.t)-toMin(b.t)).map(m=>arT(m.t)+' '+m.type+': '+m.what+(m.v==='bad'?' ✘':m.v==='ok'?' ✔':'')).join(' | '),((i===0&&r.a0?'ليلة البداية ٢٠٢٦/١١/٢١: ألكابرايد ✔ ':'')+(r.note||'')).replace(/\s+/g,' ')])});
+ if(get(0).a0)tot[3]++;const t=tot.reduce((a,b)=>a+b,0);
+ out.push(['','الإجمالي','',...tot.map(ar),ar(t)+'/١٢١ ('+ar(Math.round(t/121*100))+'٪)',ar(food)+' يوم','','','']);return out}
+async function gsSync(){
+ if(gsBusy){gsAgain=true;return}gsBusy=true;
+ try{if(mcp===undefined){try{mcp=await window.claude.use('mcp')}catch(e){mcp=null}}
+  if(!mcp){gsMsg('الربط بالشيت مش متاح هنا');return}
+  gsMsg('بيزامن مع الشيت…');
+  await mcp.callTool('Google Sheets','update_values',{spreadsheetId:GS_ID,range:"'الكورس'!A3:L33",values:sheetRows()});
+  gsMsg('الشيت متزامن ✔ '+new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}));
+ }catch(e){gsMsg(e&&(e.code==='not_granted'||e.code==='denied')?'محتاج توافق على الربط بـ Google Sheets، دوس «زامن دلوقتي»':'محصلش مزامنة، هتتعاد مع أول تعديل')}
+ finally{gsBusy=false;if(gsAgain){gsAgain=false;gsSync()}}}
+
+/* مزامنة في الاتجاهين مع تطبيق «كورس المعدة» عن طريق تاب «قاعدة البيانات» في الشيت */
+const DBT="'قاعدة البيانات'";let mirBusy=false;
+async function mirror(){if(window.mApi||!db||mirBusy)return;mirBusy=true;
+ try{if(mcp===undefined){try{mcp=await window.claude.use('mcp')}catch(e){mcp=null}}if(!mcp)return;
+  const r=await mcp.callTool('Google Sheets','get_values',{spreadsheetId:GS_ID,range:DBT+'!A2:D'},{cache:false});
+  const p=r&&r.payload,v=(p&&(p.values||(p.valueRanges&&p.valueRanges[0]&&p.valueRanges[0].values)))||[];
+  const rem={};v.forEach(x=>{const k=String(x[0]||'').replace(/^d/,'');if(/^\d{4}-\d\d-\d\d$/.test(k)){try{rem[k]={ts:+x[1]||0,d:JSON.parse(x[2]||'{}')}}catch(e){}}});
+  let pull=0,push=false;
+  for(const k of Object.keys(rem)){const L=data[k],o=rem[k];if(!L||(+L.ts||0)<o.ts){data[k]=o.d;try{await db.collection('course').doc(k).set(o.d)}catch(e){}pull++}else if((+L.ts||0)>o.ts)push=true}
+  Object.keys(data).forEach(k=>{if(!rem[k])push=true});
+  if(push){const ks=Object.keys(data).sort(),now=String(Date.now());
+   await mcp.callTool('Google Sheets','update_values',{spreadsheetId:GS_ID,range:DBT+'!A2:D'+(ks.length+1),values:ks.map(k=>['d'+k,String(+data[k].ts||0),JSON.stringify(data[k]),now])})}
+  if(pull){render();gsLater()}
+ }catch(e){}finally{mirBusy=false}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)mirror()});
+const gsLater=()=>{clearTimeout(gsT);gsT=setTimeout(()=>{mirror().finally(gsSync)},1500)};
+$('syncNow').onclick=()=>gsSync();
+async function save(patch,msg){
+ const k=key(days[sel]);const r=Object.assign({},data[k]||{},patch,{ts:Date.now(),date:k});data[k]=r;render();
+ try{
+  if(db){await db.collection('course').doc(k).set(r);}
+  else{localStorage.setItem('course-'+k,JSON.stringify(r))}
+  $('saved').textContent=msg||'اتحفظ ✔';gsLater();setTimeout(()=>$('saved').textContent='',1800);
+ }catch(e){$('saved').textContent='محصلش حفظ، جرّب تاني'}
+}
+document.addEventListener('click',e=>{
+ const p=e.target.closest('.pill');if(p){const k=p.dataset.k;const on=!get(sel)[k];save({[k]:on,[k+'_t']:on?nowT():''});return}
+ const mt=e.target.closest('#mtype .chip');if(mt){mType=mt.dataset.t;renderLog();return}
+ const q=e.target.closest('#quick .chip');if(q){const v=$('mwhat').value.trim();$('mwhat').value=v?v+'، '+q.dataset.q:q.dataset.q;$('mwhat').focus();return}
+ const dl=e.target.closest('.del[data-id]');if(dl){const ms=(get(sel).meals||[]).filter(m=>m.id!==dl.dataset.id);save({meals:ms,food:ms.length?(ms.some(m=>m.v==='bad')?'no':'ok'):(get(sel).food||'')});return}
+ const f=e.target.closest('#food .chip');if(f){save({food:get(sel).food===f.dataset.f?'':f.dataset.f});return}
+ const s=e.target.closest('#sym .chip');if(s){const OK='تمام ومفيش حاجة',v=s.dataset.s;let a=[...(get(sel).sym||[])];
+  a=a.includes(v)?a.filter(x=>x!==v):(v===OK?[OK]:[...a.filter(x=>x!==OK),v]);save({sym:a});return}
+ const c=e.target.closest('.cell');if(c){sel=+c.dataset.i;render();window.scrollTo({top:0,behavior:'smooth'});return}
+ const t=e.target.closest('#tabs .chip');if(t){document.querySelectorAll('#tabs .chip').forEach(b=>b.classList.toggle('on',b===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t.dataset.p));return}
+});
+$('prevD').onclick=()=>{if(sel>0){sel--;render()}};
+$('nextD').onclick=()=>{if(sel<N-1){sel++;render()}};
+let nt=null;$('note').addEventListener('input',()=>{clearTimeout(nt);nt=setTimeout(()=>{if($('note').value!==(get(sel).note||''))save({note:$('note').value},'الملاحظة اتحفظت ✔')},900)});
+$('copy').onclick=async()=>{
+ const rows=[['م','التاريخ','اليوم','كونترولوك ٤٠ (صبح)','جاست ريج ٢٠٠ (صبح)','جاست ريج ٢٠٠ (قبل العشا)','ألكابرايد ٥٠ (بالليل)','الجرعات','الأكل','الأعراض','ملاحظات']];
+ days.forEach((d,i)=>{const r=get(i);rows.push([ar(i+1),fmt(d),DAYS[d.getDay()],...MK.map(k=>r[k]?'✔':''),ar(cnt(r))+'/٤',r.food==='ok'?'ملتزم':r.food==='no'?'مش ملتزم':'',(r.sym||[]).join('، '),(r.note||'').replace(/\s+/g,' ')])});
+ try{await navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n'));$('copied').textContent='اتنسخ، الصقه في Excel'}catch(e){$('copied').textContent='النسخ مش متاح هنا'}
+};
+render();
+const timer=setTimeout(()=>{$('status').textContent='البيانات مش واصلة دلوقتي، بتتحفظ على الجهاز ده لحد ما ترجع'},10000);
+function loadLocal(){local=true;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('course-'))data[k.slice(7)]=JSON.parse(localStorage.getItem(k))}}catch(e){}render()}
+(async()=>{
+ try{db=window.claude&&await window.claude.use('db')}catch(e){db=null}
+ if(!db){clearTimeout(timer);$('status').textContent='الحفظ على الجهاز ده بس';loadLocal();return}
+ db.collection('course').onSnapshot(s=>{s.docs.forEach(d=>{if(d.exists)data[d.id]=d.data()});if(!s.metadata.fromCache){if(!window._mir1){window._mir1=1;setTimeout(mirror,2000)}clearTimeout(timer);$('status').textContent='متزامن ✔ بيانات الكورس محفوظة'}render()},
+  e=>{clearTimeout(timer);$('status').textContent='مقدرتش أوصل للبيانات دلوقتي';});
+})();
+}
+</script>
+</body>
+</html>
