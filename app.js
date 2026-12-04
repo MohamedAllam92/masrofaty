@@ -1,4 +1,14 @@
 (function(){
+/* أسماء الولاد بتتحفظ على الجهاز بس — مش مكتوبة في الكود */
+const KN=(()=>{try{const v=JSON.parse(localStorage.getItem("kidNames")||"null");if(Array.isArray(v)&&v.length===2)return v}catch(e){}
+  try{const docs=Object.values(JSON.parse(localStorage.getItem("mdb")||"{}")),cnt={},sch={};
+    docs.forEach(d=>{const p=String(d.note||"").split("|"),k=(p[2]||"").trim();if(k&&k!=="مشترك"){cnt[k]=(cnt[k]||0)+1;if(/مدرس|درس/.test(String(d.item||"")+" "+(p[1]||"")))sch[k]=(sch[k]||0)+1}});
+    const ks=Object.keys(cnt).sort((a,b)=>(sch[b]||0)-(sch[a]||0)||cnt[b]-cnt[a]);
+    if(ks.length>=2){const v=[ks[0],ks[1]];localStorage.setItem("kidNames",JSON.stringify(v));return v}}catch(e){}
+  return ["ابني الكبير","ابني الصغير"]})();
+const K1=KN[0],K2=KN[1],KS1=K1.replace(/[ةه]$/,""),KS2=K2.replace(/[ةه]$/,"");
+let GS_ID="";try{GS_ID=localStorage.getItem("gsId")||""}catch(e){}
+const RK=new RegExp(KS1+"|"+KS2),R1=new RegExp(KS1),R2=new RegExp(KS2);
 const CATS=["مصروف البيت","بقالة وسوبرماركت","خضار وفاكهة","لحوم وفراخ وسمك","عيش وفطار","أكل برا وديليفري","قهوة وشاي ومشروبات","حلويات وتسالي","مواصلات","عربية وبنزين","إيجار وأقساط سكن","كهربا وميه وغاز","تليفون ونت","صيانة وتصليحات","أدوات منزلية ومنظفات","أولاد ومدارس","دروس وتعليم","دكاترة وتحاليل","أدوية وصيدلية","حلاقة وعناية شخصية","لبس وجزم","خروجات وترفيه","سفر ومصايف","هدايا ومناسبات","صدقات وزكاة","جمعيات وأقساط","اشتراكات ونادي","سجاير","شغل ومصاريف مهنية"];
 const INC=["مرتب","مكافأة","لجنة","حافز","دخل إضافي","رصيد مرحّل"];
 /* المصروف ده لمين: بيتحفظ في خانة note */
@@ -7,7 +17,7 @@ const WHO_L={"ليا":"مصاريفي الشخصية","لمراتي":"مراتي
 function guessWho(it,cat){const s=String(it||""),c=cat||"";
   if(c==="مصروف البيت"&&/مصروف البيت|مصاريف البيت|مصروف الشهر|دفعة|دفعه/.test(s)) return "للبيت";
   if(/للبيت/.test(s)) return "للبيت";
-  if(/حمز|عمر|الولاد|للولاد|العيال|للعيال|الأولاد|للأولاد|الاولاد|للاولاد|حضان|مدرس|سباح|(^|\s)و?(ال|لل)?نادي|بامبرز|فيتو|درس/.test(s)||c==="أولاد ومدارس"||c==="دروس وتعليم") return "للعيال";
+  if(RK.test(s)||/الولاد|للولاد|العيال|للعيال|الأولاد|للأولاد|الاولاد|للاولاد|حضان|مدرس|سباح|(^|\s)و?(ال|لل)?نادي|بامبرز|فيتو|درس/.test(s)||c==="أولاد ومدارس"||c==="دروس وتعليم") return "للعيال";
   if(/مراتي|المدام|للمدام|زوجتي|للست/.test(s)) return "لمراتي";
   if(/(^|\s)ليا(\s|$)|شخصي|لبطني/.test(s)) return "ليا";
   if(c==="مصروف البيت") return "لمراتي";
@@ -17,25 +27,25 @@ function guessWho(it,cat){const s=String(it||""),c=cat||"";
   return "ليا"}
 const whoOf=i=>{const w=String(i.note||"").split("|")[0];return WHO.includes(w)?w:guessWho(i.item,i.category)};
 const whoSure=i=>WHO.includes(String(i.note||"").split("|")[0]);
-/* العيال: حمزة / عمر / مشترك — الجزء التالت في note (لمين|التفصيل|الولد) */
-const KIDS=["حمزة","عمر","مشترك"];
-const KID_L={"حمزة":"حمزة","عمر":"عمر","مشترك":"مشترك (الاتنين)"};
-const WHO_UI=["ليا","لمراتي","للبيت","لحمزة","لعمر","للعيال (الاتنين)","مرافق"];
-const uiToWK=v=>v==="لحمزة"?["للعيال","حمزة"]:v==="لعمر"?["للعيال","عمر"]:(v==="للعيال (الاتنين)"||v==="للعيال")?["للعيال","مشترك"]:WHO.includes(v)?[v,""]:["",""];
-const wkToUi=(w,k)=>w==="للعيال"?(k==="حمزة"?"لحمزة":k==="عمر"?"لعمر":"للعيال (الاتنين)"):(WHO.includes(w)?w:"");
+/* العيال: الولد الأول / التاني / مشترك — الجزء التالت في note (لمين|التفصيل|الولد) */
+const KIDS=[K1,K2,"مشترك"];
+const KID_L={[K1]:K1,[K2]:K2,"مشترك":"مشترك (الاتنين)"};
+const WHO_UI=["ليا","لمراتي","للبيت",("ل"+K1),("ل"+K2),"للعيال (الاتنين)","مرافق"];
+const uiToWK=v=>v===("ل"+K1)?["للعيال",K1]:v===("ل"+K2)?["للعيال",K2]:(v==="للعيال (الاتنين)"||v==="للعيال")?["للعيال","مشترك"]:WHO.includes(v)?[v,""]:["",""];
+const wkToUi=(w,k)=>w==="للعيال"?(k===K1?("ل"+K1):k===K2?("ل"+K2):"للعيال (الاتنين)"):(WHO.includes(w)?w:"");
 function statedWho(s){s=String(s||"");
   if(/مصروف البيت|مصاريف البيت|للبيت/.test(s)) return "للبيت";
   if(/مراتي|المدام|للمدام|زوجتي|لزوجتي/.test(s)) return "لمراتي";
-  if(/حمز|عمر|العيال|للعيال|الولاد|للولاد|الأولاد|الاولاد|للأولاد|للاولاد|حضان|مدرس|(^|\s)و?(ال|لل)?درس|دروس|سباح|(^|\s)و?(ال|لل)?نادي/.test(s)) return "للعيال";
+  if(RK.test(s)||/العيال|للعيال|الولاد|للولاد|الأولاد|الاولاد|للأولاد|للاولاد|حضان|مدرس|(^|\s)و?(ال|لل)?درس|دروس|سباح|(^|\s)و?(ال|لل)?نادي/.test(s)) return "للعيال";
   if(/(^|\s)ليا(\s|$)|لنفسي|شخصي/.test(s)) return "ليا";
   if(/كهربا|فاتورة الم|غاز|انبوب|أنبوب|فاتورة التليفون|فاتورة النت|باقة النت|باقه النت/.test(s)) return "مرافق";
   return ""}
 function guessKid(s){s=String(s||"");
-  if(/حمز/.test(s)&&!/عمر/.test(s)) return "حمزة";
-  if(/عمر/.test(s)&&!/حمز/.test(s)) return "عمر";
-  if(/حضان/.test(s)) return "عمر";
+  if(R1.test(s)&&!R2.test(s)) return K1;
+  if(R2.test(s)&&!R1.test(s)) return K2;
+  if(/حضان/.test(s)) return K2;
   if(/(^|\s)و?(ال|لل)?نادي/.test(s)) return "مشترك";
-  if(/مدرس|(^|\s)و?(ال|لل)?درس|دروس/.test(s)) return "حمزة";
+  if(/مدرس|(^|\s)و?(ال|لل)?درس|دروس/.test(s)) return K1;
   return "مشترك"}
 const kidOf=i=>{if(whoOf(i)!=="للعيال")return "";const k=String(i.note||"").split("|")[2];return KIDS.includes(k)?k:guessKid((i.item||"")+" "+subOf(i))};
 function purpOf(i){const s=subOf(i)+" "+(i.item||"");
@@ -51,7 +61,7 @@ function purpOf(i){const s=subOf(i)+" "+(i.item||"");
   if(/بامبرز|حفاض|لبن/.test(s)) return "بامبرز ولبن";
   if(/طابع|أوراق|اوراق|رسوم|شهاد/.test(s)) return "أوراق ورسوم";
   if(/توك|مواصل|تاكس|اوبر|أوبر/.test(s)) return "مواصلات";
-  return subOf(i).replace(/\s*(حمزة|عمر)$/,"")||"طلبات العيال"}
+  return subOf(i).replace(new RegExp("\\s*("+K1+"|"+K2+")$"),"")||"طلبات العيال"}
 /* التفصيل جوه كل خانة: بيتحفظ في note بعد علامة | (لمين|التفصيل) */
 const SUBR=[
   [/سباح/,"سباحة"],[/حضان/,"حضانة"],[/(^|\s)و?(ال|لل)?نادي/,"النادي"],[/(^|\s)و?(ال|لل)?درس|دروس/,"دروس"],
@@ -60,9 +70,9 @@ const SUBR=[
   [/ليكويد|كارتدج|سجاير|سجائر|فيب|معسل/,"سجاير وفيب"],[/حلاق|ذقن|دقن/,"حلاقة"],[/مكو|مكوا|كوي |كي قمصان|قمصان/,"كي هدوم"],
   [/اشتراك|claude|نتفلكس|شاهد/i,"اشتراكات"],[/مصل|تطعيم/,"تطعيمات"]];
 function guessSub(it,cat,w){const s=String(it||""),c=cat||"",kid=w==="للعيال";
-  const nm=kid?(/حمز/.test(s)?" حمزة":/عمر/.test(s)?" عمر":""):"";
+  const nm=kid?(R1.test(s)?(" "+K1):R2.test(s)?(" "+K2):""):"";
   if(kid&&/توك|تاكس|مواصل/.test(s)&&/نادي/.test(s)) return "مواصلات النادي";
-  if(kid&&/توك/.test(s)&&(/مدرس/.test(s)||/حمز/.test(s))&&!/مستشف|دكتور|كشف/.test(s)) return "توكتوك مدرسة حمزة";
+  if(kid&&/توك/.test(s)&&(/مدرس/.test(s)||R1.test(s))&&!/مستشف|دكتور|كشف/.test(s)) return ("توكتوك مدرسة "+K1);
   if((kid&&/توك|تاكس|اوبر|أوبر|مواصل|ميكروباص/.test(s))||(c==="مواصلات")) return (kid?"توكتوك ومواصلات العيال":"مواصلات")+nm;
   for(const [r,l] of SUBR) if(r.test(s)&&(kid||l!=="أدوات ومستلزمات المدرسة")) return l+nm;
   if(kid&&/فينو|فيتو|كيك|شيبسي|بسك|حلو|شوكولات|شيكولات|(^|\s)لب|فيوري|كوجاك|شويبس/.test(s)) return "فينو وحلويات للعيال";
@@ -223,7 +233,7 @@ function guessCat(s){
   ["اشتراكات ونادي",/اشتراك|نتفلكس|شاهد|سبوتيفاي|جيم/],
   ["شغل ومصاريف مهنية",/شغل|طباعه|طباعة|تصوير ورق|مكتب/]];
   if(/مصروف البيت|مصاريف البيت|للمدام|لزوجتي|لمراتي/.test(s)) return "مصروف البيت";
-  if(/توك|ميكروباص|تاكس|مواصل|اتوبيس|أتوبيس/.test(s)&&/حمز|مدرس/.test(s)) return "أولاد ومدارس";
+  if(/توك|ميكروباص|تاكس|مواصل|اتوبيس|أتوبيس/.test(s)&&(R1.test(s)||/مدرس/.test(s))) return "أولاد ومدارس";
   if(/فيتو/.test(s)) return "أولاد ومدارس";
   for(const [c,r] of m) if(r.test(s)) return c; return "مصروف البيت";
 }
@@ -236,14 +246,14 @@ async function aiParse(text){
 النص: «${text}»
 طلع كل حركة فلوس مع مبلغها، وحدد هي "مصروف" (صرف/اشترى/دفع) ولا "دخل" (قبض/مرتب/حافز/جاله فلوس) بالجنيه المصري كرقم (حول الأرقام المكتوبة بالكلام زي "ميتين وخمسين" = 250، "ألف ونص" = 1500، "عشرة ونص" = 10.5).
 لو مبلغ واحد على أكتر من حاجة اعتبره بند واحد. لو فيه عدد × سعر (مثلاً "٣ كيلو طماطم الكيلو بعشرين") احسب الإجمالي.
-افهم كل بند واختار أدق تصنيف ممكن (مثلاً الحلاقة = "حلاقة وعناية شخصية"، الكشري = "أكل برا وديليفري"، فيوري أو فينو للولاد = "حلويات وتسالي"، فيتو (فيتو للولاد) = "أولاد ومدارس" دايماً، مصروف البيت للزوجة = "مصروف البيت"، توكتوك أو مواصلات حمزة أو المدرسة = "أولاد ومدارس" مش "مواصلات"). ممنوع تصنيف "تاني" أو "أخرى" نهائياً: لازم تختار أقرب تصنيف من القايمة.
+افهم كل بند واختار أدق تصنيف ممكن (مثلاً الحلاقة = "حلاقة وعناية شخصية"، الكشري = "أكل برا وديليفري"، فيوري أو فينو للولاد = "حلويات وتسالي"، فيتو (فيتو للولاد) = "أولاد ومدارس" دايماً، مصروف البيت للزوجة = "مصروف البيت"، توكتوك أو مواصلات ${K1} أو المدرسة = "أولاد ومدارس" مش "مواصلات"). ممنوع تصنيف "تاني" أو "أخرى" نهائياً: لازم تختار أقرب تصنيف من القايمة.
 اسم البند يكون قصير وواضح بالعربي (كلمة لـ ٤ كلمات) من غير "صرفت" أو "اشتريت".
 تصنيف المصروف لازم يكون واحد من دول بالظبط: ${CATS.join("، ")}.
 تصنيف الدخل لازم يكون واحد من دول بالظبط: ${INC.join("، ")} ("مرتب" للمرتب، "مكافأة" للمكافأة، "لجنة" للجان، "حافز" للحوافز، "رصيد مرحّل" للفلوس اللي فاضلة من الشهر اللي فات، وأي دخل تاني "دخل إضافي")، واسم البند يكون زي ما الشخص قاله.
-لكل مصروف حدد "who" (المصروف ده لمين) من كلامه هو بس، واحد من دول بالظبط: "ليا" (قال ليا أو لنفسي)، "لمراتي" (قال لمراتي أو للمدام أو لزوجتي)، "للبيت" (قال للبيت، أو دفعة مصروف البيت للمدام)، "للعيال" (قال لحمزة أو لعمر أو للعيال أو للولاد، أو للمدرسة أو للدرس أو للحضانة أو للنادي أو للسباحة)، "مرافق" (فواتير كهربا، مية، غاز، تليفون، نت). لو ما قالش لمين صراحة ومش فاتورة مرافق ولا دفعة مصروف البيت، سيب "who" فاضي "" عشان هيتسأل، وممنوع تخمّن.
-ولو who = "للعيال" حدد "kid": "حمزة" لو قال لحمزة أو للمدرسة أو للدرس، "عمر" لو قال لعمر أو للحضانة، "مشترك" لو قال للعيال أو للولاد من غير اسم أو للنادي. متقسمش المبلغ بين الولدين أبداً.
+لكل مصروف حدد "who" (المصروف ده لمين) من كلامه هو بس، واحد من دول بالظبط: "ليا" (قال ليا أو لنفسي)، "لمراتي" (قال لمراتي أو للمدام أو لزوجتي)، "للبيت" (قال للبيت، أو دفعة مصروف البيت للمدام)، "للعيال" (قال ل${K1} أو ل${K2} أو للعيال أو للولاد، أو للمدرسة أو للدرس أو للحضانة أو للنادي أو للسباحة)، "مرافق" (فواتير كهربا، مية، غاز، تليفون، نت). لو ما قالش لمين صراحة ومش فاتورة مرافق ولا دفعة مصروف البيت، سيب "who" فاضي "" عشان هيتسأل، وممنوع تخمّن.
+ولو who = "للعيال" حدد "kid": "${K1}" لو قال ل${K1} أو للمدرسة أو للدرس، "${K2}" لو قال ل${K2} أو للحضانة، "مشترك" لو قال للعيال أو للولاد من غير اسم أو للنادي. متقسمش المبلغ بين الولدين أبداً.
 لو هو قسّم المبلغ بنفسه (مثلاً «تلات عصير بـ٧٥: ٢٥ لمراتي و٥٠ للعيال») طلّع كل جزء بند لوحده بمبلغه ولمينه.
-ولكل مصروف حدد "sub" = تفصيل قصير (كلمة لـ ٣ كلمات) يوضح المصروف ده إيه جوه خانته، أدق من التصنيف، زي: سباحة، حضانة عمر، دروس حمزة، دكاترة وتحاليل حمزة، توكتوك مدرسة حمزة، مواصلات النادي، توكتوك ومواصلات العيال، فينو وحلويات للعيال، بامبرز ولبن أطفال، قهوة ومشروبات برا، سجاير وفيب، فطار، أكل برا، مواصلات، حلاقة، كي هدوم، علاج وأدوية، اشتراكات، مصروف البيت (دفعات)، طلبات جبتها لها، بقالة وسوبرماركت، خضار وفاكهة، لحمة وفراخ وسمك، منظفات وأدوات منزلية، كهربا، مياه، غاز، تليفون ونت.
+ولكل مصروف حدد "sub" = تفصيل قصير (كلمة لـ ٣ كلمات) يوضح المصروف ده إيه جوه خانته، أدق من التصنيف، زي: سباحة، حضانة ${K2}، دروس ${K1}، دكاترة وتحاليل ${K1}، توكتوك مدرسة ${K1}، مواصلات النادي، توكتوك ومواصلات العيال، فينو وحلويات للعيال، بامبرز ولبن أطفال، قهوة ومشروبات برا، سجاير وفيب، فطار، أكل برا، مواصلات، حلاقة، كي هدوم، علاج وأدوية، اشتراكات، مصروف البيت (دفعات)، طلبات جبتها لها، بقالة وسوبرماركت، خضار وفاكهة، لحمة وفراخ وسمك، منظفات وأدوات منزلية، كهربا، مياه، غاز، تليفون ونت.
 لو الكلام بيقول "امبارح" حط day_offset = -1، "أول امبارح" = -2، غير كده 0.
 رد بـ JSON بس بالشكل ده: {"items":[{"type":"مصروف","item":"عيش","amount":10,"category":"عيش وفطار","who":"للبيت","kid":"","sub":"عيش وفطار البيت","day_offset":0}]}
 لو مفيش أي مبلغ رد {"items":[]}.`;
@@ -408,7 +418,7 @@ function editForm(i){
   const w=document.createElement("select");w.id="edw";w.className="full";w.setAttribute("aria-label","لمين");
   const wfill=()=>{w.innerHTML="";w.hidden=d.type==="دخل";if(!WHO.includes(d.who))d.who=guessWho(d.item,d.category);const cur=wkToUi(d.who,d.kid);
     WHO_UI.forEach(n=>{const o=document.createElement("option");o.textContent="لمين: "+n;o.value=n;if(n===cur)o.selected=true;w.appendChild(o)})};
-  const su=document.createElement("input");su.type="text";su.id="eds";su.className="full";su.value=d.sub||"";su.placeholder="التفصيل (مثلاً: سباحة، دروس حمزة، قهوة)";su.setAttribute("aria-label","التفصيل");su.oninput=()=>{d.sub=su.value};
+  const su=document.createElement("input");su.type="text";su.id="eds";su.className="full";su.value=d.sub||"";su.placeholder="التفصيل (مثلاً: سباحة، دروس، قهوة)";su.setAttribute("aria-label","التفصيل");su.oninput=()=>{d.sub=su.value};
   fill(); wfill(); c.onchange=()=>{d.category=c.value}; ty.onchange=()=>{d.type=ty.value;fill();wfill();su.hidden=d.type==="دخل"}; w.onchange=()=>{const q=uiToWK(w.value);d.who=q[0];d.kid=q[1]}; su.hidden=d.type==="دخل";
   const dt=document.createElement("input");dt.type="date";dt.id="edd";dt.className="full";dt.value=d.date;dt.setAttribute("aria-label","التاريخ");dt.onchange=()=>{d.date=dt.value};
   const b=document.createElement("div");b.className="btns";
@@ -428,7 +438,7 @@ function editForm(i){
 }
 
 /* ---------- live copy in Google Sheets ---------- */
-const GS_ID="1XEaQft4984YhrdqVxFiSk-IMCsCAqJ_uOx2ZG6Z73bw";
+
 let gsTimer=null, gsBusy=false, gsAgain=false;
 const MN=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 const AD=x=>String(x).replace(/[0-9]/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
@@ -589,8 +599,8 @@ function render(){
      sb.appendChild(tr)});
    $("sI").textContent=fmt(inc);$("sE").textContent=fmt(exp);$("sB").textContent=fmt(inc-exp);
    let gid=+mon.replace("-","");try{gid=parseInt(localStorage.getItem("gsG:"+mon))||gid}catch(e){}
-   $("pdfL").href="https://docs.google.com/spreadsheets/d/1XEaQft4984YhrdqVxFiSk-IMCsCAqJ_uOx2ZG6Z73bw/export?format=pdf&gid="+gid+"&size=A4&portrait=true&fitw=true&gridlines=false&sheetnames=false&printtitle=false&pagenum=UNDEFINED&horizontal_alignment=CENTER&top_margin=0.5&bottom_margin=0.5&left_margin=0.4&right_margin=0.4";
-   $("shL").href="https://docs.google.com/spreadsheets/d/1XEaQft4984YhrdqVxFiSk-IMCsCAqJ_uOx2ZG6Z73bw/edit#gid="+gid;}
+   $("pdfL").href="https://docs.google.com/spreadsheets/d/"+GS_ID+"/export?format=pdf&gid="+gid+"&size=A4&portrait=true&fitw=true&gridlines=false&sheetnames=false&printtitle=false&pagenum=UNDEFINED&horizontal_alignment=CENTER&top_margin=0.5&bottom_margin=0.5&left_margin=0.4&right_margin=0.4";
+   $("shL").href="https://docs.google.com/spreadsheets/d/"+GS_ID+"/edit#gid="+gid;}
   const by={}; monItems.forEach(i=>{by[i.category||"مصروف البيت"]=(by[i.category||"مصروف البيت"]||0)+(+i.amount||0)});
   const ent=Object.entries(by).sort((a,b)=>b[1]-a[1]); const max=ent.length?ent[0][1]:0;
   const cats=$("cats"); cats.innerHTML="";
@@ -929,4 +939,11 @@ $("xl").onclick=async()=>{
   window._pr=()=>{menuNums();homeCal();if(view)draw()};
   homeCal();
 })();
+
+{const o1=document.getElementById("wK1"),o2=document.getElementById("wK2");if(o1)o1.textContent="ل"+K1;if(o2)o2.textContent="ل"+K2;}
+/* لينك الشيت بيتحفظ على الجهاز بس */
+(function(){const set=()=>{const a=document.getElementById("gsLink");if(a&&GS_ID)a.href="https://docs.google.com/spreadsheets/d/"+GS_ID+"/edit"};set();
+document.addEventListener("click",e=>{const a=e.target.closest("#gsLink,#pdfL,#shL");if(!a||GS_ID)return;e.preventDefault();
+  const v=prompt("الصق لينك شيت جوجل بتاعك (مرة واحدة بس):")||"",m=v.match(/\/d\/([\w-]{20,})/)||v.trim().match(/^([\w-]{20,})$/);
+  if(m){GS_ID=m[1];try{localStorage.setItem("gsId",GS_ID)}catch(x){}set();alert("اتحفظ ✔ — دوس تاني")}},true)})();
 })();

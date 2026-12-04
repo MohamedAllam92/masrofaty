@@ -184,7 +184,7 @@ input[type=time],input[type=text]{font:16px Cairo;min-height:44px;border-radius:
       <button class="btn" id="copy">انسخ الجدول (للصقه في Excel)</button>
       <span class="sub" id="copied"></span>
     </div>
-    <div class="row" style="margin-top:10px;align-items:center"><button class="chip" id="syncNow">زامن مع Google Sheets دلوقتي</button><a class="chip" style="display:inline-flex;align-items:center;text-decoration:none" href="https://docs.google.com/spreadsheets/d/1iTEbivepw6-SPBknEyGjOallaW30IujpcR8sbnN7_xA/edit">افتح الشيت</a></div>
+    <div class="row" style="margin-top:10px;align-items:center"><button class="chip" id="syncNow">زامن مع Google Sheets دلوقتي</button><a class="chip" style="display:inline-flex;align-items:center;text-decoration:none" href="#" onclick="var i=localStorage.getItem('gsId');if(!i){var v=prompt('الصق لينك شيت الكورس (مرة واحدة بس):')||'',m=v.match(/\/d\/([\w-]{20,})/);if(!m)return false;i=m[1];localStorage.setItem('gsId',i)}window.open('https://docs.google.com/spreadsheets/d/'+i+'/edit','_blank');return false">افتح الشيت</a></div>
     <div class="sub" id="gs"></div>
     <div class="note">عايز ملف Excel أو PDF بالبيانات؟ قولي في الشات «طلّعلي تقرير الكورس» وأنا أعمله من البيانات المتسجلة هنا.</div>
   </div>
@@ -293,7 +293,7 @@ input[type=time],input[type=text]{font:16px Cairo;min-height:44px;border-radius:
   <div class="status" id="status">بيحمّل…</div>
 </div>
 
-<script src="bridge.js?v=1"></script>
+<script src="bridge.js?v=2"></script>
 <script src="../rec.js?v=17"></script>
 <script>
 {
@@ -559,7 +559,7 @@ function render(){
   return `<button class="cell ${cl} ${i===sel?'sel':''}" data-i="${i}"><b>${ar(x.getDate())}/${ar(x.getMonth()+1)}</b>${ar(c)}/٤${g.food==='ok'?'<br>أكل ✔':''}</button>`}).join('');
 }
 
-const GS_ID="1iTEbivepw6-SPBknEyGjOallaW30IujpcR8sbnN7_xA";let mcp,gsT=null,gsBusy=false,gsAgain=false;
+const GS_ID="";let mcp,gsT=null,gsBusy=false,gsAgain=false;
 const gsMsg=t=>{$('gs').textContent=t};
 function sheetRows(){const out=[];let tot=[0,0,0,0],food=0;
  days.forEach((d,i)=>{const r=get(i);MK.forEach((k,j)=>{if(r[k])tot[j]++});if(r.food==='ok')food++;

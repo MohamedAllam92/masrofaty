@@ -1,7 +1,7 @@
 /* جسر التطبيق: بيدي كود الدفتر نفس الأدوات اللي كان بياخدها من Claude
    (قاعدة البيانات، فهم الكلام، تحديث الشيت، التنزيل) بس عن طريق شيت جوجل */
 (function () {
-  const DEF_URL = "https://script.google.com/macros/s/AKfycbxoigEhDjpAOKLNZsJPsJdeHdcZ7VWmK8bmcROX3R91fPR_ISnQKb-EgW14HGkrxP7sqw/exec";
+  const DEF_URL = "";
   let cfg = {};
   try { cfg = JSON.parse(localStorage.getItem("cfg") || "{}") || {}; } catch (e) {}
   if (!cfg.url) cfg.url = DEF_URL;
@@ -27,7 +27,7 @@
       o.innerHTML = '<div class="lk"><b>مصروفاتي</b><label for="lkPin">الرقم السري</label>' +
         '<input id="lkPin" type="password" inputmode="numeric" dir="ltr" autocomplete="current-password">' +
         '<button id="lkGo" type="button">ادخل</button><div id="lkMsg"></div>' +
-        '<details><summary>لينك الربط</summary><input id="lkUrl" type="url" dir="ltr"></details></div>';
+        '<details' + (cfg.url ? '' : ' open') + '><summary>لينك الربط</summary><input id="lkUrl" type="url" dir="ltr"></details></div>';
       document.body.appendChild(o);
       const st = document.createElement("style");
       st.textContent = '#lock{position:fixed;inset:0;z-index:99;background:var(--bg,#EEF2EE);display:grid;place-items:center;padding:20px}' +
