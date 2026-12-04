@@ -940,6 +940,7 @@ $("xl").onclick=async()=>{
   homeCal();
 })();
 
+try{if(localStorage.getItem("gsUserV")!=="2"){localStorage.removeItem("gsUser");localStorage.setItem("gsUserV","2")}}catch(e){}
 {const o1=document.getElementById("wK1"),o2=document.getElementById("wK2");if(o1)o1.textContent="ل"+K1;if(o2)o2.textContent="ل"+K2;}
 /* لينك الشيت بيتحفظ على الجهاز بس */
 (function(){const set=()=>{const a=document.getElementById("gsLink");if(a&&GS_ID)a.href="https://docs.google.com/spreadsheets/d/"+GS_ID+"/edit"};set();
