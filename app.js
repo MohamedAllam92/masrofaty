@@ -943,7 +943,8 @@ $("xl").onclick=async()=>{
 {const o1=document.getElementById("wK1"),o2=document.getElementById("wK2");if(o1)o1.textContent="ل"+K1;if(o2)o2.textContent="ل"+K2;}
 /* لينك الشيت بيتحفظ على الجهاز بس */
 (function(){const set=()=>{const a=document.getElementById("gsLink");if(a&&GS_ID)a.href="https://docs.google.com/spreadsheets/d/"+GS_ID+"/edit"};set();
-document.addEventListener("click",e=>{const a=e.target.closest("#gsLink,#pdfL,#shL");if(!a||GS_ID)return;e.preventDefault();
-  const v=prompt("الصق لينك شيت جوجل بتاعك (مرة واحدة بس):")||"",m=v.match(/\/d\/([\w-]{20,})/)||v.trim().match(/^([\w-]{20,})$/);
-  if(m){GS_ID=m[1];try{localStorage.setItem("gsId",GS_ID)}catch(x){}set();alert("اتحفظ ✔ — دوس تاني")}},true)})();
+document.addEventListener("click",e=>{const a=e.target.closest("#gsLink,#pdfL,#shL");if(!a)return;
+  if(!GS_ID){const v=prompt("الصق لينك شيت جوجل بتاعك (مرة واحدة بس):")||"",m=v.match(/\/d\/([\w-]{20,})/)||v.trim().match(/^([\w-]{20,})$/);
+    if(!m){e.preventDefault();return}GS_ID=m[1];try{localStorage.setItem("gsId",GS_ID)}catch(x){}set()}
+  if(a.href.indexOf("/d//")>=0)a.href=a.href.replace("/d//","/d/"+GS_ID+"/")},true)})();
 })();
