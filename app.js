@@ -949,6 +949,6 @@ document.addEventListener("click",e=>{const a=e.target.closest("#gsLink,#pdfL,#s
     if(!m){e.preventDefault();return}GS_ID=m[1];try{localStorage.setItem("gsId",GS_ID)}catch(x){}set()}
   if(a.href.indexOf("/d//")>=0)a.href=a.href.replace("/d//","/d/"+GS_ID+"/");
   if(a.id==="pdfL"){let u="";try{u=localStorage.getItem("gsUser")||""}catch(x){}
-    if(!u){u=(prompt("اكتب إيميل جوجل اللي عليه الشيت (مرة واحدة بس):")||"").trim();if(!/@/.test(u)){e.preventDefault();return}try{localStorage.setItem("gsUser",u)}catch(x){}}
+    u=(prompt("إيميل جوجل اللي عليه الشيت (دوس OK لو صح، أو غيّره):",u)||"").trim();if(!/@/.test(u)){e.preventDefault();return}try{localStorage.setItem("gsUser",u)}catch(x){}
     a.href=a.href.replace(/&authuser=[^&]*/,"")+"&authuser="+encodeURIComponent(u)}},true)})();
 })();
