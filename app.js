@@ -142,7 +142,8 @@ function setStore(){const c=$("store");
       all.forEach(d=>{if(d.type==="يوم قبض"&&d.date) p[d.date.slice(0,7)]=d.date});
       if(Object.keys(p).length){paydays={...paydays,...p};try{localStorage.setItem("paydays",JSON.stringify(paydays))}catch(e){}}
       window._reqs=all.filter(d=>d.type==="طلب تعديل");
-      items=all.filter(d=>d.type!=="يوم قبض"&&d.type!=="طلب تعديل"); render();
+      window._plan=all.filter(d=>d.type==="خطة").sort((x,y)=>(+y.ts||0)-(+x.ts||0))[0]||null;
+      items=all.filter(d=>d.type!=="يوم قبض"&&d.type!=="طلب تعديل"&&d.type!=="خطة"); render();
     },()=>{});
     if(local.length){for(const it of local){const {id:_,...rest}=it;try{await col.add(rest)}catch(e){}}
       try{localStorage.removeItem("masrof")}catch(e){}}
@@ -833,7 +834,10 @@ $("xl").onclick=async()=>{
   function nav(id,title,sub){return '<nav class="mnav"><button type="button" id="'+id+'P" aria-label="اللي قبله">›</button><div class="mt"><b>'+title+'</b><small>'+sub+'</small></div><button type="button" id="'+id+'N" aria-label="اللي بعده">‹</button></nav>'}
   /* ---------- لحد القبض ---------- */
   /* الخطة بتتحفظ على الجهاز بس (المبالغ والأسماء مش مكتوبة في الكود) */
-  const TCFG=()=>{try{return JSON.parse(localStorage.getItem("tillCfg")||"{}")||{}}catch(e){return {}}};
+  /* الخطة: من صف «خطة» في شيت جوجل بتاعك (خاص بيك)، أو من اللي حفظته على الموبايل — الأحدث فيهم */
+  const TCFG=()=>{let L={},P={};try{L=JSON.parse(localStorage.getItem("tillCfg")||"{}")||{}}catch(e){}
+    try{const d=window._plan;if(d&&d.item){P=JSON.parse(d.item)||{};P.ts=+P.ts||+d.ts||0}}catch(e){}
+    return (+L.ts||0)>=(+P.ts||0)&&L.m?L:(P.m?P:L)};
   const TMAP=()=>{try{return JSON.parse(localStorage.getItem("tillMap")||"{}")||{}}catch(e){return {}}};
   const tl=i=>TMAP()[i.id]||i.till||"";
   const setTl=(id,k)=>{const m=TMAP();m[id]=k;try{localStorage.setItem("tillMap",JSON.stringify(m))}catch(e){}};
@@ -901,7 +905,7 @@ $("xl").onclick=async()=>{
     const n=dl.length, tkp=(c.bills.find(b=>b.k==="tk")||{}).paid;
     const ci=(cf.inc&&c.cur?cf.inc:[]), tk=cf.tk||{};
     const inp=(id,v,ph,ty)=>'<input id="'+id+'" type="'+(ty||"text")+'" '+(ty==="number"?'inputmode="numeric" ':'')+'value="'+esc(v==null?"":v)+'" placeholder="'+esc(ph)+'" style="width:100%">';
-    const setF='<details class="card"'+(c.cur?'':' open')+'><summary style="font-weight:600;cursor:pointer">⚙ ظبط خطة الشهر'+(c.cur?'':' (مرة واحدة)')+'</summary>'+
+    const setF='<details class="card" id="tSet"'+((!c.cur||window._tSetO)?' open':'')+'><summary style="font-weight:600;cursor:pointer">⚙ ظبط خطة الشهر'+(c.cur?'':' (مرة واحدة)')+'</summary>'+
       '<div style="display:grid;gap:8px;margin-top:10px">'+
       '<b>فلوس مستنيها الشهر ده</b>'+
       [0,1,2].map(j=>'<div style="display:grid;grid-template-columns:1fr 110px;gap:6px">'+inp("tfn"+j,(ci[j]||{}).n,"مثلاً: مكافأة – الدفعة "+DIG(j+1))+inp("tfa"+j,(ci[j]||{}).a,"المبلغ","number")+'</div>').join("")+
@@ -949,10 +953,11 @@ $("xl").onclick=async()=>{
       '<p class="pnote">التاب بيفهم من معنى الكلام والمبلغ: مثلاً «بعت لأخويا ألف» أو «دفعت للمحصل النور» أو «جالي ألفين وخمسمية من الشغل». ولو في مرة ماعلّمش لوحده، اختار البند من القايمة اللي تحته مرة واحدة وهو يفتكره. ولو علّم غلط، دوس «مش هي».</p>';
     pb.querySelectorAll("select[data-pk]").forEach(s=>s.onchange=()=>{if(!s.value)return;setTl(s.value,s.dataset.pk);draw();try{tillHome()}catch(e){}});
     pb.querySelectorAll("[data-un]").forEach(b=>b.onclick=()=>{setTl(b.dataset.un,"x");draw();try{tillHome()}catch(e){}});
+    {const ds=$("tSet");if(ds)ds.ontoggle=()=>{window._tSetO=ds.open}}
     const sv=$("tSave"); if(sv) sv.onclick=()=>{const g=id=>($(id)||{}).value||"";
       const inc=[0,1,2].map(j=>({n:g("tfn"+j).trim(),a:+String(g("tfa"+j)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))||0})).filter(x=>x.a>0);
       const num=v=>+String(v).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))||0;
-      const nc={m:c.m,from:g("tfr")||addD(c.t,1),inc,tk:{n:g("tkn").trim(),a:num(g("tka")),w:g("tkw").trim()},reserve:num(g("trs")),daily:num(g("tdl"))||100};
+      const nc={ts:Date.now(),m:c.m,from:g("tfr")||addD(c.t,1),inc,tk:{n:g("tkn").trim(),a:num(g("tka")),w:g("tkw").trim()},reserve:num(g("trs")),daily:num(g("tdl"))||100};
       try{localStorage.setItem("tillCfg",JSON.stringify(nc));$("tSt").textContent="اتحفظت ✓"}catch(e){$("tSt").textContent="محصلش حفظ"}
       draw();try{tillHome()}catch(e){}};
   }
@@ -1063,7 +1068,9 @@ $("xl").onclick=async()=>{
           a.map(i=>'<div class="res'+(isInc(i)?" in":"")+'"><span>'+esc(i.item)+'</span><span class="a">'+(isInc(i)?"+ ":"")+fmt(+i.amount||0)+'</span><span class="c">'+DD(i.date)+' · '+esc(i.category||"مصروف البيت")+'</span></div>').join("")+'</section>'}).join(""):'<div class="empty">ملقيتش حاجة</div>');
     }
   }
-  window._pr=()=>{menuNums();homeCal();try{tillHome()}catch(e){}if(view)draw()};
+  window._pr=()=>{menuNums();homeCal();try{tillHome()}catch(e){}
+    const ae=document.activeElement, busy=view==="till"&&ae&&pb.contains(ae)&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName);
+    if(view&&!busy)draw()};
   {const tc=$("tillCard");if(tc){tc.onclick=()=>openP("till");tc.onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();openP("till")}}}}
   homeCal();try{tillHome()}catch(e){}
 })();
