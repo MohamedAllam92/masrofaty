@@ -422,5 +422,11 @@ h2{font-family:var(--display);font-size:1.1rem;margin:0;font-weight:500}
 <script src="bridge.js?v=18"></script>
 <script src="rec.js?v=17"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=26"></script>
+<script>/* لو فيه نسخة أحدث من التطبيق، يحدّث نفسه لوحده */
+(function(){function chk(){fetch("index.html?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(x){
+  var m=x.match(/app\.js\?v=(\d+)/),c=document.querySelector('script[src*="app.js?v="]');
+  if(m&&c&&c.getAttribute("src").indexOf("v="+m[1])<0){var k="upd"+m[1];try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}
+    location.replace("./?u="+m[1])}}).catch(function(){})}
+  chk();document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 </body></html>
