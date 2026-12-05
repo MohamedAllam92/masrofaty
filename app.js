@@ -792,6 +792,7 @@ $("xl").onclick=async()=>{
     else if(a==="inc"){dtM=periodOf(todayIso());dtO.clear();openP("inc")}
     else if(a==="rem")go($("tBal").closest(".totals"));
     else if(a==="req"){openP("req");setTimeout(()=>{const i=$("rqIn");i&&i.focus()},80)}
+    else if(a==="till"){openP("till")}
     else if(a==="cal"){calM=periodOf(todayIso());openP("cal")}
     else if(a==="search"){openP("search");setTimeout(()=>{const i=$("qIn");i&&i.focus()},80)}
     else if(a==="month")go($("mName").closest(".card"));
@@ -830,8 +831,134 @@ $("xl").onclick=async()=>{
   function whoCard(list){if(!list.length)return "";const bw={};WHO.forEach(w=>bw[w]=0);list.forEach(i=>bw[whoOf(i)]+=(+i.amount||0));
     return '<section class="card"><h2>حسب لمين</h2>'+WHO.map(w=>'<div class="kv"><span>'+WHO_L[w]+'</span><b>'+fmt(bw[w])+' ج</b></div>'+(w==="للعيال"?KIDS.map(k=>'<div class="kv" style="padding-inline-start:16px;font-size:.88rem"><span>'+KID_L[k]+'</span><b>'+fmt(list.filter(i=>whoOf(i)===w&&kidOf(i)===k).reduce((s,i)=>s+(+i.amount||0),0))+' ج</b></div>').join(""):"")).join("")+'</section>'}
   function nav(id,title,sub){return '<nav class="mnav"><button type="button" id="'+id+'P" aria-label="اللي قبله">›</button><div class="mt"><b>'+title+'</b><small>'+sub+'</small></div><button type="button" id="'+id+'N" aria-label="اللي بعده">‹</button></nav>'}
+  /* ---------- لحد القبض ---------- */
+  /* الخطة بتتحفظ على الجهاز بس (المبالغ والأسماء مش مكتوبة في الكود) */
+  const TCFG=()=>{try{return JSON.parse(localStorage.getItem("tillCfg")||"{}")||{}}catch(e){return {}}};
+  const TMAP=()=>{try{return JSON.parse(localStorage.getItem("tillMap")||"{}")||{}}catch(e){return {}}};
+  const tl=i=>TMAP()[i.id]||i.till||"";
+  const setTl=(id,k)=>{const m=TMAP();m[id]=k;try{localStorage.setItem("tillMap",JSON.stringify(m))}catch(e){}};
+  const UT="كهربا وميه وغاز";
+  const rxEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  function tBills(cf){const L=[];
+    if(cf.tk&&+cf.tk.a>0){const w=String(cf.tk.n||"").split(/\s+/).filter(x=>x.length>=3).map(rxEsc);
+      const r=new RegExp(["[أا]خوي","كلود","claude","اشتراك ?(ال)?(برو|pro)"].concat(w).join("|"),"i");
+      L.push({k:"tk",n:cf.tk.n||"تحويل شهري",w:cf.tk.w||"قبل القبض",fix:+cf.tk.a,
+        m:i=>{const s=i.item||"";return r.test(s)||(+i.amount===+cf.tk.a&&/حوّ?لت|تحويل|بعت|كاش|انستا|إنستا/.test(s))}})}
+    L.push({k:"el",n:"فاتورة الكهربا",w:"المحصل بييجي من ١٨ لـ ٢٤",def:0,
+      m:i=>{const s=i.item||"";return /كهرب|النور|عداد/.test(s)&&!/غاز/.test(s)&&(i.category===UT||/فاتور|محصل/.test(s))}});
+    L.push({k:"wa",n:"فاتورة المية",w:"المحصل بييجي من ١٨ لـ ٢٤",def:0,
+      m:i=>{const s=i.item||"";return /(^|\s|ال)(مي[هةا]|مياه)/.test(s)&&!/كهرب|غاز/.test(s)&&(i.category===UT||/فاتور|محصل/.test(s))}});
+    return L}
+  const HRE=/مصروف البيت|مصاريف البيت|دفع[هة]|فلوس|اديت|إديت|ادتها|للمدام|لمراتي|لزوجتي|للبيت/;
+  const isHouse=i=>!isInc(i)&&(tl(i)==="house"||(!tl(i)&&i.category==="مصروف البيت"&&(/دفعات/.test(i.note||"")||(+i.amount>=300&&HRE.test((i.item||"")+" "+(i.note||""))))));
+  function tillCalc(){const t=todayIso(),m=periodOf(t),rg=rangeOf(m),cf=TCFG();
+    const res=+cf.reserve>=0&&cf.reserve!==undefined&&cf.reserve!==""?+cf.reserve:500, daily=+cf.daily>0?+cf.daily:100;
+    const cur=cf.m===m;
+    const from=cur&&cf.from&&cf.from>rg.start?cf.from:rg.start;
+    const pa=items.filter(i=>i.date&&inPeriod(i,m));
+    const cash=sum(pa.filter(isInc))-sum(exp(pa));
+    const after=pa.filter(i=>i.date>=from), used=new Set();
+    const incs=(cur?(cf.inc||[]):[]).filter(x=>+x.a>0).map((x,j)=>({n:x.n||("دخل مستنيه "+DIG(j+1)),a:+x.a,k:"inc"+j,got:null}));
+    const ic=after.filter(i=>isInc(i)&&tl(i)!=="x"&&(tl(i)||!["مرتب","رصيد مرحّل","لجنة"].includes(i.category))).sort((a,b)=>a.date<b.date?-1:1);
+    const taken=d=>incs.some(y=>y.got===d);
+    ic.forEach(d=>{const x=incs.find(y=>y.k===tl(d)&&!y.got);if(x)x.got=d});
+    ic.filter(d=>!tl(d)).forEach(d=>{if(taken(d))return;const x=incs.find(y=>!y.got&&+y.a===+d.amount);if(x)x.got=d});
+    ic.filter(d=>!tl(d)&&/مكاف|حافز/.test((d.category||"")+" "+(d.item||""))).forEach(d=>{if(taken(d))return;const x=incs.find(y=>!y.got);if(x)x.got=d});
+    const pp=items.filter(i=>i.date&&inPeriod(i,shiftM(m,-1))&&!isInc(i));
+    const ex=after.filter(i=>!isInc(i));
+    const bills=tBills(cf).map(b=>{const d=ex.find(i=>tl(i)===b.k&&!used.has(i.id))||ex.find(i=>!tl(i)&&!used.has(i.id)&&b.m(i));if(d)used.add(d.id);
+      const prev=sum(pp.filter(i=>b.m(i)));return {...b,paid:d||null,est:b.fix||prev||b.def,estd:!b.fix}}).filter(b=>b.paid||b.est>0);
+    const house=after.filter(i=>!used.has(i.id)&&isHouse(i)); house.forEach(i=>used.add(i.id));
+    const disc=after.filter(i=>!isInc(i)&&!used.has(i.id));
+    const started=t>=from, start=started?t:from, days=Math.max(1,diffDays(start,rg.next));
+    const spentT=started?sum(disc.filter(i=>i.date===t)):0;
+    const unpaid=bills.filter(b=>!b.paid).reduce((s,b)=>s+b.est,0);
+    const pend=incs.filter(x=>!x.got).reduce((s,x)=>s+x.a,0);
+    const base=cash+spentT-unpaid-res, dNow=Math.max(0,Math.floor(base/days));
+    const tk=bills.find(b=>b.k==="tk");
+    return {t,m,rg,from,cash,incs,bills,house:sum(house),disc,days,spentT,unpaid,pend,base,dNow,started,res,daily,cf,cur,
+      left:dNow-spentT,discSum:sum(disc),houseAll:sum(pa.filter(isHouse)),
+      freeEx:disc.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,40),freeInc:after.filter(i=>isInc(i)&&!taken(i)),
+      dNoTk:tk&&!tk.paid&&pend?Math.max(0,Math.floor((base+tk.est)/days)):null,
+      dAfter:pend?Math.max(0,Math.floor((base+pend)/days)):null,
+      cap:Math.max(0,Math.floor((base+pend-daily*days)/50)*50)}}
+  function tillHome(){const el=$("tillCard");if(!el)return;const c=tillCalc(),v=c.started?c.left:c.dNow;
+    el.innerHTML='<div class="tl-h"><span>لحد القبض · فاضل '+DIG(c.days)+' يوم</span><span>التفاصيل ‹</span></div>'+
+      '<div class="tl-n"><small>'+(c.started?(c.left<0?"زودت عن المسموح النهارده بـ":"تقدر تصرف النهارده"):"تقدر تصرف في اليوم، من بكرة")+'</small><b class="'+(v<0?"neg":"")+'">'+fmt(Math.abs(v))+'</b><span class="cur">جنيه</span></div>'+
+      (c.dAfter!==null?'<div class="tl-s">ولما الفلوس اللي مستنيها تنزل: '+fmt(c.dAfter)+' ج في اليوم</div>':'')+
+      (!c.cur?'<div class="tl-s">دوس هنا وظبط خطة الشهر (مرة واحدة)</div>':'');
+    const mt=$("mvT");if(mt){mt.textContent=fmt(c.dNow);mt.className="mv"}}
+  function drawTill(){
+    $("pT").textContent="لحد القبض";
+    const c=tillCalc(), rg=c.rg, cf=c.cf;
+    const st=(ok,x)=>'<span class="tl-st'+(ok?" ok":"")+'">'+x+'</span>';
+    const ln=(a,b,cl)=>'<div class="kv"><span>'+a+'</span><b'+(cl?' class="'+cl+'"':'')+'>'+b+'</b></div>';
+    const opt=i=>'<option value="'+esc(i.id)+'">'+esc(i.item||"")+' · '+fmt(+i.amount||0)+' ج · '+dShort(i.date)+'</option>';
+    const pk=(k,l)=>l.length?'<select class="tl-pk" data-pk="'+k+'" aria-label="اختار البند"><option value="">سجلتها وماتعلّمتش؟ اختارها من هنا</option>'+l.map(opt).join("")+'</select>':'';
+    const un=d=>'<button type="button" class="tl-un" data-un="'+esc(d.id)+'">مش هي</button>';
+    const dl=[];for(let d=c.from;d<=c.t&&d<rg.next;d=addD(d,1))dl.push(d);
+    const dv=dl.slice(-7).map(d=>[d,sum(c.disc.filter(i=>i.date===d))]),mx=Math.max(c.dNow,1,...dv.map(x=>x[1]));
+    const n=dl.length, tkp=(c.bills.find(b=>b.k==="tk")||{}).paid;
+    const ci=(cf.inc&&c.cur?cf.inc:[]), tk=cf.tk||{};
+    const inp=(id,v,ph,ty)=>'<input id="'+id+'" type="'+(ty||"text")+'" '+(ty==="number"?'inputmode="numeric" ':'')+'value="'+esc(v==null?"":v)+'" placeholder="'+esc(ph)+'" style="width:100%">';
+    const setF='<details class="card"'+(c.cur?'':' open')+'><summary style="font-weight:600;cursor:pointer">⚙ ظبط خطة الشهر'+(c.cur?'':' (مرة واحدة)')+'</summary>'+
+      '<div style="display:grid;gap:8px;margin-top:10px">'+
+      '<b>فلوس مستنيها الشهر ده</b>'+
+      [0,1,2].map(j=>'<div style="display:grid;grid-template-columns:1fr 110px;gap:6px">'+inp("tfn"+j,(ci[j]||{}).n,"مثلاً: مكافأة – الدفعة "+DIG(j+1))+inp("tfa"+j,(ci[j]||{}).a,"المبلغ","number")+'</div>').join("")+
+      '<b>تحويل أو اشتراك ثابت كل شهر</b>'+
+      '<div style="display:grid;grid-template-columns:1fr 110px;gap:6px">'+inp("tkn",tk.n,"مثلاً: اشتراك – أخويا")+inp("tka",tk.a,"المبلغ","number")+'</div>'+
+      inp("tkw",tk.w,"ميعاده، مثلاً: يوم ١٠ بعد المكافأة")+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><label>احتياطي الطوارئ'+inp("trs",cf.reserve==null?500:cf.reserve,"٥٠٠","number")+'</label><label>هدف المصروف في اليوم'+inp("tdl",cf.daily||100,"١٠٠","number")+'</label></div>'+
+      '<label>الخطة تبدأ من يوم'+inp("tfr",(c.cur&&cf.from)||addD(c.t,1),"","date")+'</label>'+
+      '<button type="button" class="primary" id="tSave">احفظ الخطة</button><span class="status" id="tSt"></span>'+
+      '<p class="pnote">الأرقام دي بتتحفظ على الموبايل بس. الكهربا والمية بتتقدّر لوحدها من الشهر اللي فات.</p></div></details>';
+    pb.innerHTML=
+      '<div class="tot main"><small>'+(c.started?(c.left<0?"زودت عن المسموح النهارده بـ":"تقدر تصرف النهارده"):"تقدر تصرف في اليوم، من بكرة")+'</small><span><b>'+fmt(Math.abs(c.started?c.left:c.dNow))+'</b><span class="cur">جنيه</span></span>'+
+      (c.started?'<small>المسموح في اليوم '+fmt(c.dNow)+' ج · صرفت النهارده '+fmt(c.spentT)+' ج</small>':'')+'</div>'+
+      (c.cur?'':setF)+
+      '<section class="card"><h2>المسموح في اليوم</h2>'+
+        ln("دلوقتي، بالفلوس اللي معاك",fmt(c.dNow)+" ج")+
+        (c.dNoTk!==null?ln("لو أجّلت التحويل الثابت لحد ما الفلوس تنزل",fmt(c.dNoTk)+" ج"):"")+
+        (c.dAfter!==null?ln("بعد ما الفلوس اللي مستنيها تنزل",fmt(c.dAfter)+" ج","down"):"")+
+        '<p class="pnote">شامل مصروفك وتوكتوك مدرسة '+esc(K1)+' وفينو العيال. أي يوم تصرف فيه أقل، الفرق بيزوّد الأيام اللي جاية لوحده.</p></section>'+
+      '<section class="card"><h2>الحسبة</h2>'+
+        ln("معاك دلوقتي (حسب الدفتر)",fmt(c.cash)+" ج")+
+        (c.spentT?ln("+ اللي صرفته النهارده",fmt(c.spentT)+" ج"):"")+
+        ln("− حاجات لازم تتدفع",fmt(c.unpaid)+" ج","up")+
+        ln("− احتياطي الطوارئ",fmt(c.res)+" ج","up")+
+        ln("يفضل للمصروف اليومي",fmt(c.base)+" ج")+
+        ln("على "+DIG(c.days)+" يوم","لحد "+DD(addD(rg.next,-1)))+
+        '<p class="pnote">القبض الجاي '+DD(rg.next)+'. لو جه قبلها بيوم، غيّر يوم القبض من فوق والحسبة تتظبط لوحدها.</p></section>'+
+      '<section class="card"><h2>فلوس مستنيها</h2>'+
+        (c.incs.length?c.incs.map(x=>'<div class="tl-r"><span>'+esc(x.n)+'</span>'+(x.got?st(1,"نزلت ✓ "+fmt(+x.got.amount)+" ج"):st(0,"لسه · "+fmt(x.a)+" ج"))+'<small>'+(x.got?"اتسجلت يوم "+DD(x.got.date)+" · «"+esc(x.got.item||"")+"» "+un(x.got):"مش محسوبة في المسموح لحد ما تنزل وتسجلها")+'</small>'+(x.got?"":pk(x.k,c.freeInc))+'</div>').join(""):'<div class="empty">مفيش فلوس مستنيها متسجلة. ضيفها من «ظبط خطة الشهر»</div>')+
+        '<div class="tl-r"><span>لجان الأسعار</span>'+st(0,"مش محسوبة")+'<small>ملهاش رقم ولا ميعاد. لو نزلت، خليها احتياطي للطوارئ والعلاج.</small></div></section>'+
+      '<section class="card"><h2>لازم تتدفع قبل القبض</h2>'+
+        (c.bills.length?c.bills.map(b=>'<div class="tl-r"><span>'+esc(b.n)+'</span>'+(b.paid?st(1,"اتدفعت ✓ "+fmt(+b.paid.amount)+" ج"):st(0,fmt(b.est)+" ج"+(b.estd?" تقريبًا":"")))+'<small>'+(b.paid?DD(b.paid.date)+" · «"+esc(b.paid.item||"")+"» "+un(b.paid):esc(b.w)+(b.estd?" · تقدير من الشهر اللي فات، والرقم الحقيقي بيتحسب أول ما تسجلها":""))+'</small>'+(b.paid?"":pk(b.k,c.freeEx))+'</div>').join(""):'<div class="empty">مفيش حاجات متسجلة</div>')+
+        (c.pend&&c.bills.some(b=>b.k==="tk")&&!tkp?'<p class="pnote">لو ميعاد التحويل جه والفلوس لسه منزلتش، أجّله كام يوم.</p>':'')+'</section>'+
+      '<section class="card"><h2>مصروف البيت</h2>'+
+        ln("اديته للبيت الشهر ده",fmt(c.houseAll)+" ج")+
+        (c.house?ln("منهم دفعة تانية من "+DD(c.from),fmt(c.house)+" ج"):ln(c.pend?"أقصى دفعة تانية، بعد ما الفلوس تنزل":"أقصى دفعة تانية تقدر تديها",fmt(c.cap)+" ج","down"))+
+        (c.house?"":pk("house",c.freeEx))+
+        '<ul class="tl-ul"><li>الدفعة التانية تطلع من الفلوس اللي مستنيها، مش قبل ما تنزل.</li><li>اللحمة والفراخ خزين الشهر. الفلوس للفاكهة والخضار واللبن والزبادي والبيض والعلافة.</li><li>مشاوير النادي وطلباته بتطلع من فلوس البيت.</li><li>أي أكل تجيبه للبيت يتخصم من الدفعة الجاية.</li></ul></section>'+
+      '<section class="card"><h2>مصروفك اليومي من '+DD(c.from)+'</h2>'+
+        (n?ln("صرفت",fmt(c.discSum)+" ج")+ln("متوسط اليوم",fmt(Math.round(c.discSum/n))+" ج",c.discSum/n>c.dNow?"up":"down")+
+          '<div>'+dv.map(([d,v])=>'<div class="wd'+(d===c.t?" today":"")+'"><span>'+wdName(d)+'</span><div class="bar"><i style="width:'+(v/mx*100)+'%'+(v>c.dNow?';background:var(--danger)':'')+'"></i></div><span class="v">'+fmt(v)+'</span></div>').join("")+'</div><p class="pnote">الأحمر = يوم صرفت فيه أكتر من المسموح.</p>'
+          :'<div class="empty">الحساب بيبدأ من '+DD(c.from)+'</div>')+'</section>'+
+      '<section class="card"><h2>لو حد تعب، لا قدر الله</h2><ul class="tl-ul"><li>احتياطي الـ'+fmt(c.res)+' جنيه ده للطوارئ بس، ومش داخل في المسموح.</li><li>الكشف والتحاليل من مشروع الرعاية الصحية بنقابة المهندسين، أرخص بكتير من البرايفت.</li><li>'+esc(K1)+': التأمين الصحي للطلاب.</li></ul></section>'+
+      (c.cur?setF:'')+
+      '<p class="pnote">التاب بيفهم من معنى الكلام والمبلغ: مثلاً «بعت لأخويا ألف» أو «دفعت للمحصل النور» أو «جالي ألفين وخمسمية من الشغل». ولو في مرة ماعلّمش لوحده، اختار البند من القايمة اللي تحته مرة واحدة وهو يفتكره. ولو علّم غلط، دوس «مش هي».</p>';
+    pb.querySelectorAll("select[data-pk]").forEach(s=>s.onchange=()=>{if(!s.value)return;setTl(s.value,s.dataset.pk);draw();try{tillHome()}catch(e){}});
+    pb.querySelectorAll("[data-un]").forEach(b=>b.onclick=()=>{setTl(b.dataset.un,"x");draw();try{tillHome()}catch(e){}});
+    const sv=$("tSave"); if(sv) sv.onclick=()=>{const g=id=>($(id)||{}).value||"";
+      const inc=[0,1,2].map(j=>({n:g("tfn"+j).trim(),a:+String(g("tfa"+j)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))||0})).filter(x=>x.a>0);
+      const num=v=>+String(v).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))||0;
+      const nc={m:c.m,from:g("tfr")||addD(c.t,1),inc,tk:{n:g("tkn").trim(),a:num(g("tka")),w:g("tkw").trim()},reserve:num(g("trs")),daily:num(g("tdl"))||100};
+      try{localStorage.setItem("tillCfg",JSON.stringify(nc));$("tSt").textContent="اتحفظت ✓"}catch(e){$("tSt").textContent="محصلش حفظ"}
+      draw();try{tillHome()}catch(e){}};
+  }
   function draw(){
     if(!view) return; const t=todayIso();
+    if(view==="till"){drawTill();return}
     if(view==="day"){
       $("pT").textContent="تفصيلة اليوم";
       const all=items.filter(i=>i.date===dSel), e=exp(all), inL=all.filter(isInc);
@@ -936,8 +1063,9 @@ $("xl").onclick=async()=>{
           a.map(i=>'<div class="res'+(isInc(i)?" in":"")+'"><span>'+esc(i.item)+'</span><span class="a">'+(isInc(i)?"+ ":"")+fmt(+i.amount||0)+'</span><span class="c">'+DD(i.date)+' · '+esc(i.category||"مصروف البيت")+'</span></div>').join("")+'</section>'}).join(""):'<div class="empty">ملقيتش حاجة</div>');
     }
   }
-  window._pr=()=>{menuNums();homeCal();if(view)draw()};
-  homeCal();
+  window._pr=()=>{menuNums();homeCal();try{tillHome()}catch(e){}if(view)draw()};
+  {const tc=$("tillCard");if(tc){tc.onclick=()=>openP("till");tc.onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();openP("till")}}}}
+  homeCal();try{tillHome()}catch(e){}
 })();
 
 try{if(localStorage.getItem("gsUserV")!=="2"){localStorage.removeItem("gsUser");localStorage.setItem("gsUserV","2")}}catch(e){}
