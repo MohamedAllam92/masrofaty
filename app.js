@@ -193,6 +193,7 @@ function localParse(text){
   while(i<toks.length){
     let n=numOf(toks[i]);
     if(n==null||(n<1&&n>0&&!out.length&&!words.length)){
+      if(n==null&&out.length&&!words.length&&STOP.has(toks[i])){i++;continue}
       if(n==null&&out.length&&!words.length&&statedWho(toks[i])){const o=out[out.length-1];o.whoTxt=((o.whoTxt||"")+" "+toks[i]).trim();i++;continue}
       if(toks[i]!==",") words.push(toks[i]); i++; continue;}
     let total=0, cur=n; i++;
@@ -211,6 +212,11 @@ function localParse(text){
     if(total>0) out.push({item:label||(inc?"دخل":"مصروف"),amount:total,type:inc?"دخل":"مصروف",category:inc?guessInc(label):guessCat(label)});
     words=[];
   }
+  /* الحاجة اللي اتقالت بعد المبلغ (زي «جبت بعشرة جنيه فينو للولاد») تبقى اسم البند */
+  if(words.length&&out.length){const o=out[out.length-1],ws=words.filter(w=>!STOP.has(w)&&!STOP.has(w.replace(/^و/,"")));
+    const who=ws.filter(w=>statedWho(w)),lab=ws.filter(w=>!statedWho(w)).map(w=>w.replace(/^و(?=..)/,"")).join(" ").trim();
+    if(who.length)o.whoTxt=((o.whoTxt||"")+" "+who.join(" ")).trim();
+    if(lab&&(o.item==="مصروف"||o.item==="دخل")){o.item=lab;if(o.type!=="دخل")o.category=guessCat(lab)}}
   return out;
 }
 function guessInc(s){return /مرتب|ماهي/.test(s)?"مرتب":/مكاف/.test(s)?"مكافأة":/لجن/.test(s)?"لجنة":/حافز|حوافز/.test(s)?"حافز":/مرح|متبقي|باقي من/.test(s)?"رصيد مرحّل":"دخل إضافي"}
