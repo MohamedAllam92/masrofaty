@@ -33,13 +33,23 @@ const KID_L={[K1]:K1,[K2]:K2,"مشترك":"مشترك (الاتنين)"};
 const WHO_UI=["ليا","لمراتي","للبيت",("ل"+K1),("ل"+K2),"للعيال (الاتنين)","مرافق"];
 const uiToWK=v=>v===("ل"+K1)?["للعيال",K1]:v===("ل"+K2)?["للعيال",K2]:(v==="للعيال (الاتنين)"||v==="للعيال")?["للعيال","مشترك"]:WHO.includes(v)?[v,""]:["",""];
 const wkToUi=(w,k)=>w==="للعيال"?(k===K1?("ل"+K1):k===K2?("ل"+K2):"للعيال (الاتنين)"):(WHO.includes(w)?w:"");
-function statedWho(s){s=String(s||"");
-  if(/مصروف البيت|مصاريف البيت|للبيت/.test(s)) return "للبيت";
-  if(/مراتي|المدام|للمدام|زوجتي|لزوجتي/.test(s)) return "لمراتي";
-  if(RK.test(s)||/العيال|للعيال|الولاد|للولاد|الأولاد|الاولاد|للأولاد|للاولاد|حضان|مدرس|(^|\s)و?(ال|لل)?درس|دروس|سباح|(^|\s)و?(ال|لل)?نادي/.test(s)) return "للعيال";
-  if(/(^|\s)ليا(\s|$)|لنفسي|شخصي/.test(s)) return "ليا";
-  if(/كهربا|فاتورة الم|غاز|انبوب|أنبوب|فاتورة التليفون|فاتورة النت|باقة النت|باقه النت/.test(s)) return "مرافق";
-  return ""}
+/* كلمات «لمين» — بتتقري حتى لو بعدها علامة ترقيم */
+const WRX=[["للبيت",/مصروف البيت|مصاريف البيت|للبيت|لل?بيت(?=$|[\s،,.؟?!])/],
+  ["لمراتي",/مراتي|المدام|للمدام|زوجتي|لزوجتي|للست(?=$|[\s،,.؟?!])/],
+  ["للعيال",null],
+  ["ليا",/(^|[\s،,.؟?!])(ليا|ليه انا|لنفسي|عشاني|علشاني|بتاعي)(?=$|[\s،,.؟?!])|شخصي/],
+  ["مرافق",/كهربا|فاتورة الم|غاز|انبوب|أنبوب|فاتورة التليفون|فاتورة النت|باقة النت|باقه النت/]];
+const KIDRX=/العيال|للعيال|الولاد|للولاد|الأولاد|الاولاد|للأولاد|للاولاد|حضان|مدرس|(^|\s)و?(ال|لل)?درس|دروس|سباح|(^|\s)و?(ال|لل)?نادي/;
+const whoHit=(w,s)=>w==="للعيال"?(RK.test(s)||KIDRX.test(s)):WRX.find(x=>x[0]===w)[1].test(s);
+function statedWho(s){s=String(s||"");for(const [w] of WRX) if(whoHit(w,s)) return w;return ""}
+/* كل «لمين» اتقالت في الجملة */
+function allWho(s){s=String(s||"");return WRX.map(x=>x[0]).filter(w=>whoHit(w,s))}
+/* لو البند مالوش لمين: لو اتقالت «لمين» واحدة بس في الكلام كله تتحط لكل البنود */
+function fillWho(res,text){const ws=allWho(text);
+  (res||[]).forEach(x=>{if(!x||x.type==="دخل"||WHO.includes(x.who))return;
+    const own=statedWho((x.item||"")+" "+(x.whoTxt||""));const w=own||(ws.length===1?ws[0]:"");
+    if(w){x.who=w;if(w==="للعيال"&&!x.kid)x.kid=guessKid((x.item||"")+" "+(x.whoTxt||"")+" "+text)}});
+  return res}
 function guessKid(s){s=String(s||"");
   if(R1.test(s)&&!R2.test(s)) return K1;
   if(R2.test(s)&&!R1.test(s)) return K2;
@@ -183,6 +193,7 @@ function localParse(text){
   while(i<toks.length){
     let n=numOf(toks[i]);
     if(n==null||(n<1&&n>0&&!out.length&&!words.length)){
+      if(n==null&&out.length&&!words.length&&statedWho(toks[i])){const o=out[out.length-1];o.whoTxt=((o.whoTxt||"")+" "+toks[i]).trim();i++;continue}
       if(toks[i]!==",") words.push(toks[i]); i++; continue;}
     let total=0, cur=n; i++;
     while(i<toks.length){
@@ -344,7 +355,8 @@ $("go").onclick=async()=>{
   const my=++parseSeq; lastParsed=text; setSt("بفهم الكلام…");
   let res=null;
   try{res=await aiParse(text)}catch(e){res=null}
-  if(!res||!res.length){res=localParse(text).map(x=>{const w=x.type==="دخل"?"":statedWho(x.item);return {...x,who:w,kid:w==="للعيال"?guessKid(x.item):"",day_offset:/امبارح|إمبارح/.test(text)?-1:0}})}
+  if(!res||!res.length){res=localParse(text).map(x=>{const w=x.type==="دخل"?"":statedWho(x.item+" "+(x.whoTxt||""));return {...x,who:w,kid:w==="للعيال"?guessKid(x.item+" "+(x.whoTxt||"")):"",day_offset:/امبارح|إمبارح/.test(text)?-1:0}})}
+  fillWho(res,text); res.forEach(kidSnack);
   if(my!==parseSeq||text!==$("say").value.trim()) return;
   if(pvDirty&&draft.length){setSt("");return}
   if(!res.length){draft=[];showPreview();setSt("قول المبلغ مع كل حاجة، زي: عيش بعشرة جنيه",true);return}
@@ -370,8 +382,8 @@ $("go").onclick=async()=>{
   function stopLive(){try{if(sr){const s=sr;sr=null;s.onend=null;s.stop()}}catch(e){}}
   async function fromText(text){
     let res=null; try{res=await aiParse(text)}catch(e){}
-    if(!res||!res.length) res=localParse(text).map(x=>{const w=x.type==="دخل"?"":statedWho(x.item);return {...x,who:w,kid:w==="للعيال"?guessKid(x.item):"",day_offset:/امبارح|إمبارح/.test(text)?-1:0}});
-    return res;
+    if(!res||!res.length) res=localParse(text).map(x=>{const w=x.type==="دخل"?"":statedWho(x.item+" "+(x.whoTxt||""));return {...x,who:w,kid:w==="للعيال"?guessKid(x.item+" "+(x.whoTxt||"")):"",day_offset:/امبارح|إمبارح/.test(text)?-1:0}});
+    return fillWho(res,text);
   }
   function show(its){
     if(its.length){its.forEach(kidSnack);draft=draft.concat(its);pvDirty=false;setSt("");showPreview()}
@@ -398,7 +410,7 @@ $("go").onclick=async()=>{
         const r=await window.mApi({action:"parse",audio:b64,mime:"audio/wav",today:todayIso()},45000);
         const said=(r.transcript||"").trim();
         if(said){ta.value=(base?base+" ":"")+said; lastParsed=ta.value.trim()}
-        show((r.items||[]).map(x=>{const st=statedWho((x.item||"")+" "+(x.sub||"")),w=x.type==="دخل"?"":(st||(x.who&&statedWho(said)===x.who?x.who:""));return {type:x.type,item:x.item,amount:+x.amount,category:x.category,who:w,kid:w==="للعيال"?(KIDS.includes(x.kid)?x.kid:guessKid((x.item||"")+" "+(x.sub||"")+" "+said)):"",sub:x.sub||"",day_offset:x.day_offset||0}}));
+        show((r.items||[]).map(x=>{const st=statedWho((x.item||"")+" "+(x.sub||"")),w=x.type==="دخل"?"":(st||(WHO.includes(x.who)&&whoHit(x.who,said)?x.who:""));return {type:x.type,item:x.item,amount:+x.amount,category:x.category,who:w,kid:w==="للعيال"?(KIDS.includes(x.kid)?x.kid:guessKid((x.item||"")+" "+(x.sub||"")+" "+said)):"",sub:x.sub||"",day_offset:x.day_offset||0}}).map(x=>fillWho([x],said)[0]));
       }
     }catch(e){
       if(live){ setSt("بفهم من الكلام المكتوب…"); try{show(await fromText(live))}catch(_){setSt("محصلش فهم، جرّب تاني",true)} }
