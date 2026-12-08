@@ -239,6 +239,14 @@ function guessCat(s){
   for(const [c,r] of m) if(r.test(s)) return c; return "مصروف البيت";
 }
 
+/* فينو / فيوري / شيبسي للعيال = أولاد ومدارس دايماً، وليه هو = حلويات وتسالي */
+const KSN=/فينو|فيوري|شيبسي/;
+function kidSnack(x){if(x&&x.type!=="دخل"&&KSN.test(String(x.item||"")+" "+String(x.sub||""))) x.category=x.who==="للعيال"?"أولاد ومدارس":"حلويات وتسالي";return x}
+function snackCat(item,cat,who){return (who==="للعيال"&&KSN.test(String(item||"")))?"أولاد ومدارس":cat}
+const snFix=new Set();
+function fixSnacks(){let n=0;items.forEach(i=>{if(!i||!i.id||isInc(i)||snFix.has(i.id))return;let w="";try{w=whoOf(i)}catch(e){}
+  const c=snackCat(i.item,i.category,w);if(c!==i.category){snFix.add(i.id);n++;updateItem(i.id,{category:c}).catch(()=>{})}})}
+
 /* ---------- Gemini بيفهم الجملة (الأحسن)، ولو مفيش نت الفهم المحلي ---------- */
 let samp=null; (async()=>{try{samp=await claude.use("sample")}catch(e){}})();
 async function aiParse(text){
@@ -247,7 +255,7 @@ async function aiParse(text){
 النص: «${text}»
 طلع كل حركة فلوس مع مبلغها، وحدد هي "مصروف" (صرف/اشترى/دفع) ولا "دخل" (قبض/مرتب/حافز/جاله فلوس) بالجنيه المصري كرقم (حول الأرقام المكتوبة بالكلام زي "ميتين وخمسين" = 250، "ألف ونص" = 1500، "عشرة ونص" = 10.5).
 لو مبلغ واحد على أكتر من حاجة اعتبره بند واحد. لو فيه عدد × سعر (مثلاً "٣ كيلو طماطم الكيلو بعشرين") احسب الإجمالي.
-افهم كل بند واختار أدق تصنيف ممكن (مثلاً الحلاقة = "حلاقة وعناية شخصية"، الكشري = "أكل برا وديليفري"، فيوري أو فينو للولاد = "حلويات وتسالي"، فيتو (فيتو للولاد) = "أولاد ومدارس" دايماً، مصروف البيت للزوجة = "مصروف البيت"، توكتوك أو مواصلات ${K1} أو المدرسة = "أولاد ومدارس" مش "مواصلات"). ممنوع تصنيف "تاني" أو "أخرى" نهائياً: لازم تختار أقرب تصنيف من القايمة.
+افهم كل بند واختار أدق تصنيف ممكن (مثلاً الحلاقة = "حلاقة وعناية شخصية"، الكشري = "أكل برا وديليفري"، فيوري أو فينو أو شيبسي ليه هو = "حلويات وتسالي"، لكن فينو أو فيوري أو شيبسي للولاد/للعيال/ل${K1}/ل${K2} = "أولاد ومدارس" دايماً، فيتو (فيتو للولاد) = "أولاد ومدارس" دايماً، مصروف البيت للزوجة = "مصروف البيت"، توكتوك أو مواصلات ${K1} أو المدرسة = "أولاد ومدارس" مش "مواصلات"). ممنوع تصنيف "تاني" أو "أخرى" نهائياً: لازم تختار أقرب تصنيف من القايمة.
 اسم البند يكون قصير وواضح بالعربي (كلمة لـ ٤ كلمات) من غير "صرفت" أو "اشتريت".
 تصنيف المصروف لازم يكون واحد من دول بالظبط: ${CATS.join("، ")}.
 تصنيف الدخل لازم يكون واحد من دول بالظبط: ${INC.join("، ")} ("مرتب" للمرتب، "مكافأة" للمكافأة، "لجنة" للجان، "حافز" للحوافز، "رصيد مرحّل" للفلوس اللي فاضلة من الشهر اللي فات، وأي دخل تاني "دخل إضافي")، واسم البند يكون زي ما الشخص قاله.
@@ -262,14 +270,14 @@ async function aiParse(text){
   if(!r||!Array.isArray(r.items)) return null;
   return r.items.filter(x=>x&&+x.amount>0).map(x=>{const inc=x.type==="دخل";const L=inc?INC:CATS;
     return {type:inc?"دخل":"مصروف",item:String(x.item||"مصروف").slice(0,60),amount:+x.amount,
-    category:L.includes(x.category)?x.category:(inc?guessInc(String(x.item||"")):guessCat(String(x.item||""))),day_offset:Math.max(-7,Math.min(0,parseInt(x.day_offset)||0)),who:WHO.includes(x.who)?x.who:statedWho(x.item),kid:"",sub:String(x.sub||"").slice(0,30),_k:x.kid}}).map(x=>({...x,kid:x.who==="للعيال"?(KIDS.includes(x._k)?x._k:guessKid(x.item+" "+x.sub)):""}));
+    category:L.includes(x.category)?x.category:(inc?guessInc(String(x.item||"")):guessCat(String(x.item||""))),day_offset:Math.max(-7,Math.min(0,parseInt(x.day_offset)||0)),who:WHO.includes(x.who)?x.who:statedWho(x.item),kid:"",sub:String(x.sub||"").slice(0,30),_k:x.kid}}).map(x=>({...x,kid:x.who==="للعيال"?(KIDS.includes(x._k)?x._k:guessKid(x.item+" "+x.sub)):""})).map(kidSnack);
 }
 
 /* ---------- preview ---------- */
 let draft=[];
 function showPreview(){
   {const wi=$("whoIn"),v=wi?wi.value:"";draft.forEach(d=>{if(d.type==="دخل"||d.whoMan)return;
-    if(v){const q=uiToWK(v);d.who=q[0];d.kid=q[1];d.whoSet=1;d.whoIn=1}else if(d.whoIn){d.who="";d.kid="";d.whoSet=0;d.whoIn=0}})}
+    if(v){const q=uiToWK(v);d.who=q[0];d.kid=q[1];d.whoSet=1;d.whoIn=1}else if(d.whoIn){d.who="";d.kid="";d.whoSet=0;d.whoIn=0};kidSnack(d)})}
   const pv=$("pv"); pv.innerHTML="";
   if(!draft.length){pv.innerHTML='<div class="pvempty">اللي هتقوله هيظهر هنا متحسب لوحده، وتدوس احفظ</div>';return}
   const tip=document.createElement("div"); tip.className="pnote2"; tip.textContent="دوس على أي بند تعدّله"; pv.appendChild(tip);
@@ -289,7 +297,7 @@ function showPreview(){
     const wfill=()=>{w.innerHTML="";w.hidden=d.type==="دخل";if(w.hidden)return;const cur=wkToUi(d.who,d.kid);
       [""].concat(WHO_UI).forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n||"⚠ لمين؟";if(n===cur)o.selected=true;w.appendChild(o)})};
     fill(); wfill(); c.onchange=()=>{d.category=c.value};
-    w.onchange=()=>{const q=uiToWK(w.value);d.who=q[0];d.kid=q[1];d.whoSet=1;d.whoMan=1};
+    w.onchange=()=>{const q=uiToWK(w.value);d.who=q[0];d.kid=q[1];d.whoSet=1;d.whoMan=1;const c0=d.category;kidSnack(d);if(d.category!==c0)fill()};
     ty.onchange=()=>{d.type=ty.value; fill(); wfill()};
     const sel=document.createElement("div"); sel.className="pvsel"; sel.append(ty,c,w);
     const sm=document.createElement("button"); sm.type="button"; sm.className="pvs";
@@ -312,7 +320,7 @@ function showPreview(){
     const base=$("d").value||todayIso();
     const list=draft.filter(x=>x.amount>0).map(x=>{const [y,m,dd]=base.split("-").map(Number);
       const dt=new Date(y,m-1,dd+(x.day_offset||0));
-      return {type:x.type||"مصروف",item:x.item.trim()||"مصروف",amount:x.amount,category:x.category,date:iso(dt),ts:Date.now(),note:(x.type||"مصروف")==="دخل"?"":(()=>{const w=WHO.includes(x.who)?x.who:guessWho(x.item,x.category);return packW(w,(x.whoMan||x.whoIn||!x.sub)?guessSub(x.item,x.category,w):x.sub,w==="للعيال"?(x.kid||guessKid(x.item+" "+(x.sub||""))):"")})()}});
+      return {type:x.type||"مصروف",item:x.item.trim()||"مصروف",amount:x.amount,category:snackCat(x.item,x.category,WHO.includes(x.who)?x.who:""),date:iso(dt),ts:Date.now(),note:(x.type||"مصروف")==="دخل"?"":(()=>{const w=WHO.includes(x.who)?x.who:guessWho(x.item,x.category);return packW(w,(x.whoMan||x.whoIn||!x.sub)?guessSub(x.item,x.category,w):x.sub,w==="للعيال"?(x.kid||guessKid(x.item+" "+(x.sub||""))):"")})()}});
     try{await addItems(list); setSt("اتحفظ "+list.length+" بند ✓"); draft=[]; pvDirty=false; lastParsed=""; clearTimeout(autoT); showPreview(); $("say").value=""; $("whoIn").value="";}
     catch(e){setSt("محصلش حفظ، جرب تاني",true); ok.disabled=false}
   };
@@ -366,7 +374,7 @@ $("go").onclick=async()=>{
     return res;
   }
   function show(its){
-    if(its.length){draft=draft.concat(its);pvDirty=false;setSt("");showPreview()}
+    if(its.length){its.forEach(kidSnack);draft=draft.concat(its);pvDirty=false;setSt("");showPreview()}
     else setSt("مسمعتش مبلغ. قول الحاجة ومعاها سعرها",true);
   }
   b.onclick=async()=>{
@@ -420,7 +428,7 @@ function editForm(i){
   const wfill=()=>{w.innerHTML="";w.hidden=d.type==="دخل";if(!WHO.includes(d.who))d.who=guessWho(d.item,d.category);const cur=wkToUi(d.who,d.kid);
     WHO_UI.forEach(n=>{const o=document.createElement("option");o.textContent="لمين: "+n;o.value=n;if(n===cur)o.selected=true;w.appendChild(o)})};
   const su=document.createElement("input");su.type="text";su.id="eds";su.className="full";su.value=d.sub||"";su.placeholder="التفصيل (مثلاً: سباحة، دروس، قهوة)";su.setAttribute("aria-label","التفصيل");su.oninput=()=>{d.sub=su.value};
-  fill(); wfill(); c.onchange=()=>{d.category=c.value}; ty.onchange=()=>{d.type=ty.value;fill();wfill();su.hidden=d.type==="دخل"}; w.onchange=()=>{const q=uiToWK(w.value);d.who=q[0];d.kid=q[1]}; su.hidden=d.type==="دخل";
+  fill(); wfill(); c.onchange=()=>{d.category=c.value}; ty.onchange=()=>{d.type=ty.value;fill();wfill();su.hidden=d.type==="دخل"}; w.onchange=()=>{const q=uiToWK(w.value);d.who=q[0];d.kid=q[1];d.category=snackCat(d.item,d.category,d.who);fill()}; su.hidden=d.type==="دخل";
   const dt=document.createElement("input");dt.type="date";dt.id="edd";dt.className="full";dt.value=d.date;dt.setAttribute("aria-label","التاريخ");dt.onchange=()=>{d.date=dt.value};
   const b=document.createElement("div");b.className="btns";
   const ok=document.createElement("button");ok.type="button";ok.className="primary";ok.textContent="احفظ التعديل";
@@ -429,7 +437,7 @@ function editForm(i){
   ok.onclick=async()=>{
     if(!(d.amount>0)){setSt("اكتب مبلغ أكبر من صفر",true);return}
     ok.disabled=true;
-    const id=editId; const data={item:d.item.trim()||"مصروف",amount:d.amount,type:d.type,category:d.category,date:d.date||i.date,note:d.type==="دخل"?"":packW(d.who||"",(d.sub||"").trim(),d.who==="للعيال"?(d.kid||"مشترك"):"")};
+    const id=editId; const data={item:d.item.trim()||"مصروف",amount:d.amount,type:d.type,category:snackCat(d.item,d.category,d.who),date:d.date||i.date,note:d.type==="دخل"?"":packW(d.who||"",(d.sub||"").trim(),d.who==="للعيال"?(d.kid||"مشترك"):"")};
     try{editId=null;editDraft=null;await updateItem(id,data);setSt("اتعدّل: "+data.item);render()}
     catch(e){editId=id;editDraft=d;ok.disabled=false;setSt("محصلش حفظ للتعديل، جرب تاني",true)}
   };
@@ -571,6 +579,7 @@ $("pay").onchange=async()=>{
 /* ---------- render list + totals ---------- */
 function render(){
   setTimeout(()=>{if(window._pr)window._pr()},0);
+  try{fixSnacks()}catch(e){}
   const t=todayIso(), mon=viewM||periodOf(t), rg=rangeOf(mon);
   const sum=a=>a.reduce((s,i)=>s+(+i.amount||0),0);
   const tDay=sum(items.filter(i=>i.date===t&&!isInc(i)));
