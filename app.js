@@ -12,8 +12,11 @@ const RK=new RegExp(KS1+"|"+KS2),R1=new RegExp(KS1),R2=new RegExp(KS2);
 const CATS=["مصروف البيت","بقالة وسوبرماركت","خضار وفاكهة","لحوم وفراخ وسمك","عيش وفطار","أكل برا وديليفري","قهوة وشاي ومشروبات","حلويات وتسالي","مواصلات","عربية وبنزين","إيجار وأقساط سكن","كهربا وميه وغاز","تليفون ونت","صيانة وتصليحات","أدوات منزلية ومنظفات","أولاد ومدارس","دروس وتعليم","دكاترة وتحاليل","أدوية وصيدلية","حلاقة وعناية شخصية","لبس وجزم","خروجات وترفيه","سفر ومصايف","هدايا ومناسبات","صدقات وزكاة","جمعيات وأقساط","اشتراكات ونادي","سجاير","شغل ومصاريف مهنية"];
 const INC=["مرتب","مكافأة","لجنة","حافز","دخل إضافي","رصيد مرحّل"];
 /* المصروف ده لمين: بيتحفظ في خانة note */
-const WHO=["ليا","لمراتي","للبيت","للعيال","مرافق"];
-const WHO_L={"ليا":"مصاريفي الشخصية","لمراتي":"مراتي","للبيت":"البيت","للعيال":"ولادي","مرافق":"مرافق البيت"};
+const WX="مصروف طارئ سنوي";
+const WHO=["ليا","لمراتي","للبيت","للعيال","مرافق",WX];
+const WHO_L={"ليا":"مصاريفي الشخصية","لمراتي":"مراتي","للبيت":"البيت","للعيال":"ولادي","مرافق":"مرافق البيت",[WX]:"مصروف طارئ سنوي"};
+/* مجموعة الطارئ السنوي بتظهر بس في الشهر اللي فيه بند متسجل عليها */
+const WHO_SH=bw=>WHO.filter(w=>w!==WX||bw[w]>0);
 function guessWho(it,cat){const s=String(it||""),c=cat||"";
   if(c==="مصروف البيت"&&/مصروف البيت|مصاريف البيت|مصروف الشهر|دفعة|دفعه/.test(s)) return "للبيت";
   if(/للبيت/.test(s)) return "للبيت";
@@ -444,7 +447,7 @@ function editForm(i){
     L.forEach(n=>{const o=document.createElement("option");o.textContent=n;if(n===d.category)o.selected=true;c.appendChild(o)})};
   const w=document.createElement("select");w.id="edw";w.className="full";w.setAttribute("aria-label","لمين");
   const wfill=()=>{w.innerHTML="";w.hidden=d.type==="دخل";if(!WHO.includes(d.who))d.who=guessWho(d.item,d.category);const cur=wkToUi(d.who,d.kid);
-    WHO_UI.forEach(n=>{const o=document.createElement("option");o.textContent="لمين: "+n;o.value=n;if(n===cur)o.selected=true;w.appendChild(o)})};
+    (cur===WX?WHO_UI.concat([WX]):WHO_UI).forEach(n=>{const o=document.createElement("option");o.textContent="لمين: "+n;o.value=n;if(n===cur)o.selected=true;w.appendChild(o)})};
   const su=document.createElement("input");su.type="text";su.id="eds";su.className="full";su.value=d.sub||"";su.placeholder="التفصيل (مثلاً: سباحة، دروس، قهوة)";su.setAttribute("aria-label","التفصيل");su.oninput=()=>{d.sub=su.value};
   fill(); wfill(); c.onchange=()=>{d.category=c.value}; ty.onchange=()=>{d.type=ty.value;fill();wfill();su.hidden=d.type==="دخل"}; w.onchange=()=>{const q=uiToWK(w.value);d.who=q[0];d.kid=q[1];d.category=snackCat(d.item,d.category,d.who);fill()}; su.hidden=d.type==="دخل";
   const dt=document.createElement("input");dt.type="date";dt.id="edd";dt.className="full";dt.value=d.date;dt.setAttribute("aria-label","التاريخ");dt.onchange=()=>{d.date=dt.value};
@@ -564,7 +567,7 @@ async function syncMonthTabs(mcp,rows){
     vals.push(["","المتبقي (الدخل - المصروف)","",ARF(`SUM(F4:F${last})-SUM(G4:G${last})`),"","",""]);
     {const bw={};WHO.forEach(w=>bw[w]=0);its.filter(i=>!isInc(i)).forEach(i=>bw[whoOf(i)]+=(+i.amount||0));
      vals.push(E7.slice());vals.push(["","المصروف حسب لمين","","","","",""]);
-     WHO.forEach(w=>{vals.push(["",WHO_L[w],"","",AN(bw[w]),"",""]);const sub={};if(w==="للعيال")KIDS.forEach(k=>vals.push(["","– "+KID_L[k],"","",AN(its.filter(i=>!isInc(i)&&whoOf(i)===w&&kidOf(i)===k).reduce((s,i)=>s+(+i.amount||0),0)),"",""]));
+     WHO_SH(bw).forEach(w=>{vals.push(["",WHO_L[w],"","",AN(bw[w]),"",""]);const sub={};if(w==="للعيال")KIDS.forEach(k=>vals.push(["","– "+KID_L[k],"","",AN(its.filter(i=>!isInc(i)&&whoOf(i)===w&&kidOf(i)===k).reduce((s,i)=>s+(+i.amount||0),0)),"",""]));
        its.filter(i=>!isInc(i)&&whoOf(i)===w).forEach(i=>{const c=w==="للعيال"?purpOf(i):subOf(i);sub[c]=(sub[c]||0)+(+i.amount||0)});
        Object.entries(sub).sort((a,b)=>b[1]-a[1]).forEach(([c,x])=>vals.push(["","("+c+")","","",AN(x),"",""]))});}
     let prev=0; try{prev=parseInt(localStorage.getItem("gsT:"+k))||0}catch(e){}
@@ -640,7 +643,7 @@ function render(){
     r.append(n,b,s);cats.appendChild(r)});
   {const bw={};WHO.forEach(w=>bw[w]=0);let gs=0;monItems.forEach(i=>{bw[whoOf(i)]+=(+i.amount||0);if(!whoSure(i))gs++});
    const mx=Math.max(0,...Object.values(bw)),box=$("whos");box.innerHTML="";
-   WHO.forEach(w=>{const sub={},kf=i=>w==="للعيال"?KID_L[kidOf(i)]+" – "+purpOf(i):subOf(i);monItems.forEach(i=>{if(whoOf(i)===w){const c=kf(i);sub[c]=(sub[c]||0)+(+i.amount||0)}});
+   WHO_SH(bw).forEach(w=>{const sub={},kf=i=>w==="للعيال"?KID_L[kidOf(i)]+" – "+purpOf(i):subOf(i);monItems.forEach(i=>{if(whoOf(i)===w){const c=kf(i);sub[c]=(sub[c]||0)+(+i.amount||0)}});
      const det=document.createElement("details");det.className="dtc";const sm=document.createElement("summary");
      const n=document.createElement("span");n.className="n";n.textContent=WHO_L[w];const v=document.createElement("span");v.className="v";v.textContent=fmt(bw[w])+" ج";
      sm.append(n,v);det.appendChild(sm);
@@ -857,7 +860,7 @@ $("xl").onclick=async()=>{
     if(!e.length) return '<div class="empty">مفيش مصروف</div>';
     return '<div class="cats">'+e.map(([c,v])=>'<div class="cat"><span>'+esc(c)+'</span><div class="bar"><i style="width:'+(mx?v/mx*100:0)+'%"></i></div><span class="v">'+fmt(v)+'</span></div>').join("")+'</div>'}
   function whoCard(list){if(!list.length)return "";const bw={};WHO.forEach(w=>bw[w]=0);list.forEach(i=>bw[whoOf(i)]+=(+i.amount||0));
-    return '<section class="card"><h2>حسب لمين</h2>'+WHO.map(w=>'<div class="kv"><span>'+WHO_L[w]+'</span><b>'+fmt(bw[w])+' ج</b></div>'+(w==="للعيال"?KIDS.map(k=>'<div class="kv" style="padding-inline-start:16px;font-size:.88rem"><span>'+KID_L[k]+'</span><b>'+fmt(list.filter(i=>whoOf(i)===w&&kidOf(i)===k).reduce((s,i)=>s+(+i.amount||0),0))+' ج</b></div>').join(""):"")).join("")+'</section>'}
+    return '<section class="card"><h2>حسب لمين</h2>'+WHO_SH(bw).map(w=>'<div class="kv"><span>'+WHO_L[w]+'</span><b>'+fmt(bw[w])+' ج</b></div>'+(w==="للعيال"?KIDS.map(k=>'<div class="kv" style="padding-inline-start:16px;font-size:.88rem"><span>'+KID_L[k]+'</span><b>'+fmt(list.filter(i=>whoOf(i)===w&&kidOf(i)===k).reduce((s,i)=>s+(+i.amount||0),0))+' ج</b></div>').join(""):"")).join("")+'</section>'}
   function nav(id,title,sub){return '<nav class="mnav"><button type="button" id="'+id+'P" aria-label="اللي قبله">›</button><div class="mt"><b>'+title+'</b><small>'+sub+'</small></div><button type="button" id="'+id+'N" aria-label="اللي بعده">‹</button></nav>'}
   /* ---------- لحد القبض ---------- */
   /* الخطة بتتحفظ على الجهاز بس (المبالغ والأسماء مش مكتوبة في الكود) */
@@ -900,7 +903,7 @@ $("xl").onclick=async()=>{
     const bills=tBills(cf).map(b=>{const d=ex.find(i=>tl(i)===b.k&&!used.has(i.id))||ex.find(i=>!tl(i)&&!used.has(i.id)&&b.m(i));if(d)used.add(d.id);
       const prev=sum(pp.filter(i=>b.m(i)));return {...b,paid:d||null,est:b.fix||prev||b.def,estd:!b.fix}}).filter(b=>b.paid||b.est>0);
     const house=after.filter(i=>!used.has(i.id)&&isHouse(i)); house.forEach(i=>used.add(i.id));
-    const disc=after.filter(i=>!isInc(i)&&!used.has(i.id));
+    const disc=after.filter(i=>!isInc(i)&&!used.has(i.id)&&whoOf(i)!==WX);
     const started=t>=from, start=started?t:from, days=Math.max(1,diffDays(start,rg.next));
     const spentT=started?sum(disc.filter(i=>i.date===t)):0;
     const unpaid=bills.filter(b=>!b.paid).reduce((s,b)=>s+b.est,0);
