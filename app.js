@@ -893,13 +893,14 @@ $("xl").onclick=async()=>{
     const cash=sum(pa.filter(isInc))-sum(exp(pa));
     const after=pa.filter(i=>i.date>=from), used=new Set();
     const incs=(cur?(cf.inc||[]):[]).filter(x=>+x.a>0).map((x,j)=>({n:x.n||("دخل مستنيه "+DIG(j+1)),a:+x.a,k:"inc"+j,got:null}));
-    const ic=after.filter(i=>isInc(i)&&tl(i)!=="x"&&(tl(i)||!["مرتب","رصيد مرحّل","لجنة"].includes(i.category))).sort((a,b)=>a.date<b.date?-1:1);
+    /* الفواتير والدخل المستني بيتدوّر عليهم في الشهر كله، مش من تاريخ بداية الخطة بس */
+    const ic=pa.filter(i=>isInc(i)&&tl(i)!=="x"&&(tl(i)||!["مرتب","رصيد مرحّل","لجنة"].includes(i.category))).sort((a,b)=>a.date<b.date?-1:1);
     const taken=d=>incs.some(y=>y.got===d);
     ic.forEach(d=>{const x=incs.find(y=>y.k===tl(d)&&!y.got);if(x)x.got=d});
     ic.filter(d=>!tl(d)).forEach(d=>{if(taken(d))return;const x=incs.find(y=>!y.got&&+y.a===+d.amount);if(x)x.got=d});
     ic.filter(d=>!tl(d)&&/مكاف|حافز/.test((d.category||"")+" "+(d.item||""))).forEach(d=>{if(taken(d))return;const x=incs.find(y=>!y.got);if(x)x.got=d});
     const pp=items.filter(i=>i.date&&inPeriod(i,shiftM(m,-1))&&!isInc(i));
-    const ex=after.filter(i=>!isInc(i));
+    const ex=pa.filter(i=>!isInc(i));
     const bills=tBills(cf).map(b=>{const d=ex.find(i=>tl(i)===b.k&&!used.has(i.id))||ex.find(i=>!tl(i)&&!used.has(i.id)&&b.m(i));if(d)used.add(d.id);
       const prev=sum(pp.filter(i=>b.m(i)));return {...b,paid:d||null,est:b.fix||prev||b.def,estd:!b.fix}}).filter(b=>b.paid||b.est>0);
     const house=after.filter(i=>!used.has(i.id)&&isHouse(i)); house.forEach(i=>used.add(i.id));
