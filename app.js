@@ -917,7 +917,20 @@ $("xl").onclick=async()=>{
       dNoTk:tk&&!tk.paid&&pend?Math.max(0,Math.floor((base+tk.est)/days)):null,
       dAfter:pend?Math.max(0,Math.floor((base+pend)/days)):null,
       cap:Math.max(0,Math.floor((base+pend-daily*days)/50)*50)}}
-  function tillHome(){const el=$("tillCard");if(!el)return;const c=tillCalc(),v=c.started?c.left:c.dNow;
+  /* ---------- حدود الشهر (تنبيه بس، مش بيغيّر أي بيانات) — نفس الدفتر ---------- */
+  const LIMS=[{n:"أكل برا",lim:900,h:"١٠٠ ج للخميس و١٠٠ للجمعة",m:i=>i.category==="أكل برا وديليفري"||i.category==="لحوم وفراخ وسمك"},
+    {n:"قهوة ومشروبات برا",lim:400,m:i=>i.category==="قهوة وشاي ومشروبات"},
+    {n:"فطار برا",lim:300,m:i=>i.category==="عيش وفطار"}];
+  function limHome(){const el=$("limCard");if(!el)return;const m=periodOf(todayIso()),rg=rangeOf(m);
+    const L=items.filter(i=>i.date&&!isInc(i)&&inPeriod(i,m)&&whoOf(i)==="ليا");
+    let h='<div class="sechead"><h2 id="limH">حدود الشهر</h2></div>';
+    if(rg.start<"2026-12-24")h+='<p class="pnote">الحدود بتبدأ رسمي من يوم القبض الجاي، والأرقام دي للشهر الحالي للمقارنة بس.</p>';
+    LIMS.forEach(x=>{const s=L.filter(x.m).reduce((a,i)=>a+(+i.amount||0),0),p=s/x.lim,c=p>1?"var(--danger)":p>=.8?"var(--brass)":"var(--accent)";
+      h+='<div style="margin-bottom:12px"><div class="kv"><span>'+x.n+'</span><b style="color:'+c+'">'+fmt(s)+' من '+fmt(x.lim)+' ج</b></div>'+
+        '<div class="bar" style="margin:6px 0"><i style="width:'+Math.min(100,p*100)+'%;background:'+c+'"></i></div>'+
+        '<small class="pnote">'+(s>x.lim?'عدّيت الحد بـ '+fmt(s-x.lim)+' ج':'فاضل '+fmt(x.lim-s)+' ج')+(x.h?' · '+x.h:'')+'</small></div>'});
+    el.innerHTML=h}
+  function tillHome(){try{limHome()}catch(e){}const el=$("tillCard");if(!el)return;const c=tillCalc(),v=c.started?c.left:c.dNow;
     el.innerHTML='<div class="tl-h"><span>لحد القبض · فاضل '+DIG(c.days)+' يوم</span><span>التفاصيل ‹</span></div>'+
       '<div class="tl-n"><small>'+(c.started?(c.left<0?"زودت عن المسموح النهارده بـ":"تقدر تصرف النهارده"):"تقدر تصرف في اليوم، من بكرة")+'</small><b class="'+(v<0?"neg":"")+'">'+fmt(Math.abs(v))+'</b><span class="cur">جنيه</span></div>'+
       (c.dAfter!==null?'<div class="tl-s">ولما الفلوس اللي مستنيها تنزل: '+fmt(c.dAfter)+' ج في اليوم</div>':'')+
