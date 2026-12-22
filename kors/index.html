@@ -135,6 +135,7 @@ input[type=time],input[type=text]{font:16px Cairo;min-height:44px;border-radius:
       <button id="prevD" aria-label="اليوم اللي قبله">‹</button>
     </div>
   </div>
+  <div class="row" id="months" style="margin-bottom:10px"></div>
   <div class="track" id="track" aria-hidden="true"></div>
 
   <div class="talk" id="talk">
@@ -298,9 +299,12 @@ input[type=time],input[type=text]{font:16px Cairo;min-height:44px;border-radius:
 <script>
 {
 const AR='٠١٢٣٤٥٦٧٨٩';const ar=s=>String(s).replace(/\d/g,d=>AR[d]);
-const START=new Date(2026,10,22),N=30;
+/* فترات الكورس: كل شهر ٣٠ يوم وله تاب في الشيت. للتجديد ضيف سطر جديد */
+const N=30,PERIODS=[{n:'الشهر الأول',s:new Date(2026,10,22),tab:'الكورس',max:N*4+1},{n:'الشهر التاني',s:new Date(2026,11,22),tab:'الكورس - شهر ٢',max:N*4}];
 const DAYS=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
-const days=Array.from({length:N},(_,i)=>{const d=new Date(START);d.setDate(d.getDate()+i);return d});
+const mkDays=p=>Array.from({length:N},(_,i)=>{const d=new Date(p.s);d.setDate(d.getDate()+i);return d});
+const rawOf=p=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((t-p.s)/864e5)};
+let PI=0,days=[],RAW=0;
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const fmt=d=>ar(d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate());
 const SLOTS=[
@@ -311,8 +315,8 @@ const MK=['c','gm','ge','a'];
 const Z={id:'z',name:'ليلة البداية: السبت ٢٠٢٦/١١/٢١',time:'قبل النوم',tag:'بعد الأكل، قبل النوم بنص ساعة',hint:'أول قرص في الكورس. الليلة دي ألكابرايد بس',meds:[{k:'a0',n:'ألكابرايد ٥٠ مجم',s:'قرص، بعد الأكل'}]};
 const SYM=['تمام ومفيش حاجة','حموضة','حرقان','انتفاخ','ألم فم المعدة','مغص قولون','غثيان','إمساك','إسهال'];
 const data={};let db=null;let sel=0;let local=false;
-const RAW=(()=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((t-START)/864e5)})();
-const todayI=Math.max(0,Math.min(N-1,RAW));sel=todayI;
+function setP(i,at){PI=i;days=mkDays(PERIODS[i]);RAW=rawOf(PERIODS[i]);sel=at??Math.max(0,Math.min(N-1,RAW))}
+setP(PERIODS.reduce((a,p,i)=>rawOf(p)>=0?i:a,0));
 const $=id=>document.getElementById(id);
 const get=i=>data[key(days[i])]||{};
 const cnt=r=>MK.filter(k=>r[k]).length;
@@ -531,15 +535,16 @@ document.addEventListener('click',async e=>{
 $('madd').onclick=addMeal;$('mwhat').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addMeal()}});
 function render(){
  const d=days[sel],r=get(sel);
- $('range').textContent='من '+fmt(days[0])+' لحد '+fmt(days[N-1])+'، ٤ جرعات في اليوم';
+ $('months').innerHTML=PERIODS.map((p,i)=>`<button class="chip ${i===PI?'on':''}" data-m="${i}" aria-pressed="${i===PI}">${p.n}</button>`).join('');
+ $('range').textContent=PERIODS[PI].n+': من '+fmt(days[0])+' لحد '+fmt(days[N-1])+'، ٤ جرعات في اليوم';
  $('dTitle').textContent=(sel===RAW?'النهارده: ':RAW<0&&sel===0?'بكرة: ':'')+'اليوم '+ar(sel+1)+' من '+ar(N);
  $('dDate').textContent=DAYS[d.getDay()]+' '+fmt(d);
- $('prevD').disabled=sel===0;$('nextD').disabled=sel===N-1;
+ $('prevD').disabled=sel===0&&PI===0;$('nextD').disabled=sel===N-1&&PI===PERIODS.length-1;
  $('track').innerHTML=days.map((x,i)=>{const c=cnt(get(i));return `<i class="${c===4?'d':c>0?'p':''} ${i===sel?'now':''}"></i>`}).join('');
  let nextFound=false;
- $('box').innerHTML=(sel===0?[Z,...SLOTS]:SLOTS).map(s=>{
+ $('box').innerHTML=(sel===0&&PI===0?[Z,...SLOTS]:SLOTS).map(s=>{
   const done=s.meds.every(m=>r[m.k]);let nx='';
-  if(!done&&!nextFound&&sel===todayI){nextFound=true;nx='next'}
+  if(!done&&!nextFound&&sel===RAW){nextFound=true;nx='next'}
   return `<section class="slot ${done?'done':''} ${nx}">${nx?'<span class="nexttag">الجرعة الجاية</span>':''}
    <div class="st"><div><b>${s.name}</b><div class="tag">${s.tag}</div></div><span class="time">${s.time}</span></div>
    <div class="pills">${s.meds.map(m=>`<button class="pill ${r[m.k]?'on':''}" data-k="${m.k}" aria-pressed="${!!r[m.k]}"><span class="cap"></span><span>${m.n}<small>${r[m.k]?'اتاخد ✔'+(r[m.k+'_t']?' '+arT(r[m.k+'_t']):''):m.s}</small></span></button>`).join('')}</div>
@@ -552,26 +557,26 @@ function render(){
  // stats
  const upto=Math.min(RAW,N-1);let taken=0,due=0,foodOk=0;
  days.forEach((x,i)=>{const c=cnt(get(i));taken+=c;if(i<=upto)due+=4;if(get(i).food==='ok')foodOk++});
- if(get(0).a0)taken++;if(RAW>=0)due++;
+ if(get(0).a0)taken++;if(PI===0)due++;
  const pct=due?Math.round(taken/due*100):0;
- $('stats').innerHTML=[[ar(taken)+'/'+ar(N*4+1),'جرعة اتاخدت'],[ar(pct)+'٪','التزام لحد النهارده'],[ar(foodOk),'يوم أكل صحي'],[ar(Math.max(0,Math.min(N,N-1-upto))),'يوم فاضل']].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+ $('stats').innerHTML=[[ar(taken)+'/'+ar(PERIODS[PI].max),'جرعة اتاخدت'],[ar(pct)+'٪','التزام لحد النهارده'],[ar(foodOk),'يوم أكل صحي'],[ar(Math.max(0,Math.min(N,N-1-upto))),'يوم فاضل']].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
  $('grid').innerHTML=days.map((x,i)=>{const g=get(i),c=cnt(g);const cl=c===4?'c4':c>0?'cp':i<RAW?'c0':'';
   return `<button class="cell ${cl} ${i===sel?'sel':''}" data-i="${i}"><b>${ar(x.getDate())}/${ar(x.getMonth()+1)}</b>${ar(c)}/٤${g.food==='ok'?'<br>أكل ✔':''}</button>`}).join('');
 }
 
 const GS_ID="";let mcp,gsT=null,gsBusy=false,gsAgain=false;
 const gsMsg=t=>{$('gs').textContent=t};
-function sheetRows(){const out=[];let tot=[0,0,0,0],food=0;
+function sheetRows(p){const days=mkDays(p),get=i=>data[key(days[i])]||{};const out=[];let tot=[0,0,0,0],food=0;
  days.forEach((d,i)=>{const r=get(i);MK.forEach((k,j)=>{if(r[k])tot[j]++});if(r.food==='ok')food++;
   out.push([ar(i+1),fmt(d),DAYS[d.getDay()],...MK.map(k=>r[k]?'✔':''),ar(cnt(r))+'/٤',r.food==='ok'?'ملتزم':r.food==='no'?'مش ملتزم':'',(r.sym||[]).join('، '),(r.meals||[]).slice().sort((a,b)=>toMin(a.t)-toMin(b.t)).map(m=>arT(m.t)+' '+m.type+': '+m.what+(m.v==='bad'?' ✘':m.v==='ok'?' ✔':'')).join(' | '),((i===0&&r.a0?'ليلة البداية ٢٠٢٦/١١/٢١: ألكابرايد ✔ ':'')+(r.note||'')).replace(/\s+/g,' ')])});
  if(get(0).a0)tot[3]++;const t=tot.reduce((a,b)=>a+b,0);
- out.push(['','الإجمالي','',...tot.map(ar),ar(t)+'/١٢١ ('+ar(Math.round(t/121*100))+'٪)',ar(food)+' يوم','','','']);return out}
+ out.push(['','الإجمالي','',...tot.map(ar),ar(t)+'/'+ar(p.max)+' ('+ar(Math.round(t/p.max*100))+'٪)',ar(food)+' يوم','','','']);return out}
 async function gsSync(){
  if(gsBusy){gsAgain=true;return}gsBusy=true;
  try{if(mcp===undefined){try{mcp=await window.claude.use('mcp')}catch(e){mcp=null}}
   if(!mcp){gsMsg('الربط بالشيت مش متاح هنا');return}
   gsMsg('بيزامن مع الشيت…');
-  await mcp.callTool('Google Sheets','update_values',{spreadsheetId:GS_ID,range:"'الكورس'!A3:L33",values:sheetRows()});
+  for(const p of PERIODS)if(rawOf(p)>=0)await mcp.callTool('Google Sheets','update_values',{spreadsheetId:GS_ID,range:"'"+p.tab+"'!A3:L33",values:sheetRows(p)});
   gsMsg('الشيت متزامن ✔ '+new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}));
  }catch(e){gsMsg(e&&(e.code==='not_granted'||e.code==='denied')?'محتاج توافق على الربط بـ Google Sheets، دوس «زامن دلوقتي»':'محصلش مزامنة، هتتعاد مع أول تعديل')}
  finally{gsBusy=false;if(gsAgain){gsAgain=false;gsSync()}}}
@@ -609,11 +614,12 @@ document.addEventListener('click',e=>{
  const f=e.target.closest('#food .chip');if(f){save({food:get(sel).food===f.dataset.f?'':f.dataset.f});return}
  const s=e.target.closest('#sym .chip');if(s){const OK='تمام ومفيش حاجة',v=s.dataset.s;let a=[...(get(sel).sym||[])];
   a=a.includes(v)?a.filter(x=>x!==v):(v===OK?[OK]:[...a.filter(x=>x!==OK),v]);save({sym:a});return}
+ const mo=e.target.closest('#months .chip');if(mo){setP(+mo.dataset.m);render();return}
  const c=e.target.closest('.cell');if(c){sel=+c.dataset.i;render();window.scrollTo({top:0,behavior:'smooth'});return}
  const t=e.target.closest('#tabs .chip');if(t){document.querySelectorAll('#tabs .chip').forEach(b=>b.classList.toggle('on',b===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+t.dataset.p));return}
 });
-$('prevD').onclick=()=>{if(sel>0){sel--;render()}};
-$('nextD').onclick=()=>{if(sel<N-1){sel++;render()}};
+$('prevD').onclick=()=>{if(sel>0)sel--;else if(PI>0)setP(PI-1,N-1);else return;render()};
+$('nextD').onclick=()=>{if(sel<N-1)sel++;else if(PI<PERIODS.length-1)setP(PI+1,0);else return;render()};
 let nt=null;$('note').addEventListener('input',()=>{clearTimeout(nt);nt=setTimeout(()=>{if($('note').value!==(get(sel).note||''))save({note:$('note').value},'الملاحظة اتحفظت ✔')},900)});
 $('copy').onclick=async()=>{
  const rows=[['م','التاريخ','اليوم','كونترولوك ٤٠ (صبح)','جاست ريج ٢٠٠ (صبح)','جاست ريج ٢٠٠ (قبل العشا)','ألكابرايد ٥٠ (بالليل)','الجرعات','الأكل','الأعراض','ملاحظات']];
