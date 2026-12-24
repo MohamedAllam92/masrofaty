@@ -868,6 +868,8 @@ $("xl").onclick=async()=>{
   const TCFG=()=>{let L={},P={};try{L=JSON.parse(localStorage.getItem("tillCfg")||"{}")||{}}catch(e){}
     try{const d=window._plan;if(d&&d.item){P=JSON.parse(d.item)||{};P.ts=+P.ts||+d.ts||0}}catch(e){}
     return (+L.ts||0)>=(+P.ts||0)&&L.m?L:(P.m?P:L)};
+  /* تقدير الفواتير بييجي من صف «خطة» دايماً (نفس رقم الدفتر)، حتى لو إعدادات الموبايل أحدث */
+  const PEST=k=>{try{const d=window._plan;return Math.max(0,+(JSON.parse(d.item).est||{})[k]||0)}catch(e){return 0}};
   const TMAP=()=>{try{return JSON.parse(localStorage.getItem("tillMap")||"{}")||{}}catch(e){return {}}};
   const tl=i=>TMAP()[i.id]||i.till||"";
   const setTl=(id,k)=>{const m=TMAP();m[id]=k;try{localStorage.setItem("tillMap",JSON.stringify(m))}catch(e){}};
@@ -878,9 +880,9 @@ $("xl").onclick=async()=>{
       const r=new RegExp(["[أا]خوي","كلود","claude","اشتراك ?(ال)?(برو|pro)"].concat(w).join("|"),"i");
       L.push({k:"tk",n:cf.tk.n||"تحويل شهري",w:cf.tk.w||"قبل القبض",fix:+cf.tk.a,
         m:i=>{const s=i.item||"";return r.test(s)||(+i.amount===+cf.tk.a&&/حوّ?لت|تحويل|بعت|كاش|انستا|إنستا/.test(s))}})}
-    L.push({k:"el",n:"فاتورة الكهربا",w:"المحصل بييجي من ١٨ لـ ٢٤",def:0,
+    L.push({k:"el",n:"فاتورة الكهربا",w:"المحصل بييجي من ١٨ لـ ٢٤",def:PEST("el"),
       m:i=>{const s=i.item||"";return /كهرب|النور|عداد/.test(s)&&!/غاز/.test(s)&&(i.category===UT||/فاتور|محصل/.test(s))}});
-    L.push({k:"wa",n:"فاتورة المية",w:"المحصل بييجي من ١٨ لـ ٢٤",def:0,
+    L.push({k:"wa",n:"فاتورة المية",w:"المحصل بييجي من ١٨ لـ ٢٤",def:PEST("wa"),
       m:i=>{const s=i.item||"";return /(^|\s|ال)(مي[هةا]|مياه)/.test(s)&&!/كهرب|غاز/.test(s)&&(i.category===UT||/فاتور|محصل/.test(s))}});
     return L}
   const HRE=/مصروف البيت|مصاريف البيت|دفع[هة]|فلوس|اديت|إديت|ادتها|للمدام|لمراتي|لزوجتي|للبيت/;
