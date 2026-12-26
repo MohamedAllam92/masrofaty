@@ -885,6 +885,9 @@ $("xl").onclick=async()=>{
     L.push({k:"wa",n:"فاتورة المية",w:"المحصل بييجي من ١٨ لـ ٢٤",def:PEST("wa"),
       m:i=>{const s=i.item||"";return /(^|\s|ال)(مي[هةا]|مياه)/.test(s)&&!/كهرب|غاز/.test(s)&&(i.category===UT||/فاتور|محصل/.test(s))}});
     return L}
+  /* فاتورة زيادة في نفس شهر القبض (زي كهربا الشهر الجاي): بتيجي من صف «خطة» بس، نفس الدفتر */
+  const XBILLS=(bl,m)=>{let X=[];try{const d=window._plan;X=JSON.parse(d.item).ex||[]}catch(e){}
+    return X.filter(x=>x&&x.m===m&&+x.a>0).map(x=>{const b=bl.find(y=>y.k===x.b);return b?{k:x.k,n:x.n,w:x.w||b.w,def:+x.a,own:1,m:i=>i.date>=(x.from||"")&&b.m(i)}:null}).filter(Boolean)};
   const HRE=/مصروف البيت|مصاريف البيت|دفع[هة]|فلوس|اديت|إديت|ادتها|للمدام|لمراتي|لزوجتي|للبيت/;
   const isHouse=i=>!isInc(i)&&(tl(i)==="house"||(!tl(i)&&i.category==="مصروف البيت"&&(/دفعات/.test(i.note||"")||(+i.amount>=300&&HRE.test((i.item||"")+" "+(i.note||""))))));
   function tillCalc(){const t=todayIso(),m=periodOf(t),rg=rangeOf(m),cf=TCFG();
@@ -903,8 +906,9 @@ $("xl").onclick=async()=>{
     ic.filter(d=>!tl(d)&&/مكاف|حافز/.test((d.category||"")+" "+(d.item||""))).forEach(d=>{if(taken(d))return;const x=incs.find(y=>!y.got);if(x)x.got=d});
     const pp=items.filter(i=>i.date&&inPeriod(i,shiftM(m,-1))&&!isInc(i));
     const ex=pa.filter(i=>!isInc(i));
-    const bills=tBills(cf).map(b=>{const d=ex.find(i=>tl(i)===b.k&&!used.has(i.id))||ex.find(i=>!tl(i)&&!used.has(i.id)&&b.m(i));if(d)used.add(d.id);
-      const prev=sum(pp.filter(i=>b.m(i)));return {...b,paid:d||null,est:b.fix||prev||b.def,estd:!b.fix}}).filter(b=>b.paid||b.est>0);
+    const tb=tBills(cf), xb=XBILLS(tb,m);
+    const bills=xb.concat(tb).map(b=>{const d=ex.find(i=>tl(i)===b.k&&!used.has(i.id))||ex.find(i=>!tl(i)&&!used.has(i.id)&&b.m(i));if(d)used.add(d.id);
+      const pb1=b.own?null:pp.filter(i=>b.m(i)).sort((x,y)=>x.date<y.date?1:-1)[0], prev=pb1?+pb1.amount||0:0;return {...b,paid:d||null,est:b.fix||prev||b.def,estd:!b.fix}}).filter(b=>b.paid||b.est>0).sort((x,y)=>(x.own||0)-(y.own||0));
     const house=after.filter(i=>!used.has(i.id)&&isHouse(i)); house.forEach(i=>used.add(i.id));
     const disc=after.filter(i=>!isInc(i)&&!used.has(i.id)&&whoOf(i)!==WX);
     const started=t>=from, start=started?t:from, days=Math.max(1,diffDays(start,rg.next));
